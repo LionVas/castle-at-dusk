@@ -404,6 +404,22 @@ patrol_radius = 44.0
 position = Vector2(2467, 444)
 patrol_radius = 45.0
 
+[node name="EntryKnight" parent="Enemies" instance=ExtResource("10_knight")]
+position = Vector2(197, 440)
+patrol_radius = 40.0
+
+[node name="SunkenHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+position = Vector2(744, 496)
+patrol_radius = 32.0
+
+[node name="PierHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+position = Vector2(2280, 430)
+patrol_radius = 24.0
+
+[node name="GateKnight" parent="Enemies" instance=ExtResource("10_knight")]
+position = Vector2(2760, 382)
+patrol_radius = 50.0
+
 [node name="Exit" type="Area2D" parent="."]
 position = Vector2(2817, 344)
 collision_layer = 0

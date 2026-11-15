@@ -9,11 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
 [ext_resource type="PackedScene" path="res://scenes/props/wall_lantern.tscn" id="8_lantern"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/huntress.tscn" id="9_huntress"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ax8we"]
-shader = ExtResource("2_na163")
-shader_parameter/cut_glass = false
-shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+[ext_resource type="PackedScene" path="res://scenes/enemies/terrible_knight.tscn" id="10_knight"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_8wlf8"]
 shader = ExtResource("2_na163")
@@ -75,6 +71,11 @@ shader = ExtResource("2_na163")
 shader_parameter/cut_glass = false
 shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1xur2"]
+shader = ExtResource("2_na163")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
 [sub_resource type="RectangleShape2D" id="Ground_264_90"]
 size = Vector2(264, 90)
 
@@ -128,7 +129,7 @@ color = Color(0.69, 0.74, 0.8, 1)
 
 [node name="Backdrop" type="Node2D" parent="." unique_id=1851522705]
 z_index = -3
-material = SubResource("ShaderMaterial_ax8we")
+material = SubResource("ShaderMaterial_8wlf8")
 script = ExtResource("2_backdrop")
 room_size = Vector2(2626, 1050)
 wall_color = Color(0.06, 0.092, 0.095, 1)
@@ -141,7 +142,7 @@ z_index = -2
 z_index = -1
 
 [node name="StartGrate" type="Node2D" parent="Decor" unique_id=359844445]
-material = SubResource("ShaderMaterial_8wlf8")
+material = SubResource("ShaderMaterial_6uahh")
 position = Vector2(45, 960)
 script = ExtResource("4_prop")
 kind = 7
@@ -154,7 +155,7 @@ position = Vector2(166, 898)
 position = Vector2(372, 835)
 
 [node name="PassageGrate" type="Node2D" parent="Decor" unique_id=1805884742]
-material = SubResource("ShaderMaterial_6uahh")
+material = SubResource("ShaderMaterial_qfonq")
 position = Vector2(625, 816)
 script = ExtResource("4_prop")
 kind = 7
@@ -167,7 +168,7 @@ position = Vector2(746, 756)
 position = Vector2(977, 634)
 
 [node name="ShaftColumn" type="Node2D" parent="Decor" unique_id=1502507839]
-material = SubResource("ShaderMaterial_qfonq")
+material = SubResource("ShaderMaterial_7b8j2")
 position = Vector2(1160, 664)
 script = ExtResource("4_prop")
 kind = 1
@@ -177,7 +178,7 @@ accent = Color(0.38431373, 0.20392157, 0.2627451, 1)
 position = Vector2(1325, 537)
 
 [node name="UpperGrate" type="Node2D" parent="Decor" unique_id=112917180]
-material = SubResource("ShaderMaterial_7b8j2")
+material = SubResource("ShaderMaterial_7d6kc")
 position = Vector2(1260, 612)
 script = ExtResource("4_prop")
 kind = 7
@@ -187,14 +188,14 @@ accent = Color(0.38431373, 0.20392157, 0.2627451, 1)
 position = Vector2(1513, 516)
 
 [node name="GuardDoor" type="Node2D" parent="Decor" unique_id=1941248601]
-material = SubResource("ShaderMaterial_7d6kc")
+material = SubResource("ShaderMaterial_4o8rr")
 position = Vector2(2547, 336)
 script = ExtResource("4_prop")
 kind = 2
 accent = Color(0.38431373, 0.20392157, 0.2627451, 1)
 
 [node name="ServiceGrate" type="Node2D" parent="Decor" unique_id=15044456]
-material = SubResource("ShaderMaterial_4o8rr")
+material = SubResource("ShaderMaterial_qi2ac")
 position = Vector2(1708, 540)
 script = ExtResource("4_prop")
 kind = 7
@@ -204,7 +205,7 @@ accent = Color(0.38431373, 0.20392157, 0.2627451, 1)
 position = Vector2(1848, 443)
 
 [node name="WellColumn" type="Node2D" parent="Decor" unique_id=12444562]
-material = SubResource("ShaderMaterial_qi2ac")
+material = SubResource("ShaderMaterial_7sk8e")
 position = Vector2(2012, 444)
 script = ExtResource("4_prop")
 kind = 1
@@ -217,35 +218,35 @@ position = Vector2(2154, 352)
 position = Vector2(2364, 306)
 
 [node name="ExitGrate" type="Node2D" parent="Decor" unique_id=856967916]
-material = SubResource("ShaderMaterial_7sk8e")
+material = SubResource("ShaderMaterial_f0k1w")
 position = Vector2(2449, 336)
 script = ExtResource("4_prop")
 kind = 7
 accent = Color(0.38431373, 0.20392157, 0.2627451, 1)
 
 [node name="LedgeRubble" type="Node2D" parent="Decor" unique_id=632054423]
-material = SubResource("ShaderMaterial_f0k1w")
+material = SubResource("ShaderMaterial_wouhb")
 position = Vector2(466, 868)
 script = ExtResource("4_prop")
 kind = 8
 accent = Color(0.38431373, 0.20392157, 0.2627451, 1)
 
 [node name="ShaftRubble" type="Node2D" parent="Decor" unique_id=339143110]
-material = SubResource("ShaderMaterial_wouhb")
+material = SubResource("ShaderMaterial_h3sqs")
 position = Vector2(883, 766)
 script = ExtResource("4_prop")
 kind = 8
 accent = Color(0.38431373, 0.20392157, 0.2627451, 1)
 
 [node name="ServiceStairRelief" type="Node2D" parent="Decor" unique_id=1666173369]
-material = SubResource("ShaderMaterial_h3sqs")
+material = SubResource("ShaderMaterial_6r0bo")
 position = Vector2(1625, 540)
 script = ExtResource("4_prop")
 kind = 9
 accent = Color(0.38431373, 0.20392157, 0.2627451, 1)
 
 [node name="WellRubble" type="Node2D" parent="Decor" unique_id=352612807]
-material = SubResource("ShaderMaterial_6r0bo")
+material = SubResource("ShaderMaterial_1xur2")
 position = Vector2(2240, 398)
 script = ExtResource("4_prop")
 kind = 8
@@ -392,19 +393,38 @@ shape = SubResource("Ground_202_78")
 [node name="Vampire" parent="." unique_id=392904507 instance=ExtResource("6_player")]
 position = Vector2(112, 960)
 
-[node name="Enemies" type="Node2D" parent="."]
+[node name="Enemies" type="Node2D" parent="." unique_id=913031502]
 
-[node name="PassageHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+[node name="PassageHuntress" parent="Enemies" unique_id=1455619806 instance=ExtResource("9_huntress")]
 position = Vector2(710, 816)
 patrol_radius = 72.0
 
-[node name="UpperPassageHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+[node name="UpperPassageHuntress" parent="Enemies" unique_id=1268840587 instance=ExtResource("9_huntress")]
 position = Vector2(1350, 612)
 patrol_radius = 54.0
 
-[node name="WellHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+[node name="WellHuntress" parent="Enemies" unique_id=894780169 instance=ExtResource("9_huntress")]
 position = Vector2(2232, 398)
 patrol_radius = 36.0
+
+[node name="CellHuntress" parent="Enemies" unique_id=528763243 instance=ExtResource("9_huntress")]
+position = Vector2(211, 960)
+patrol_radius = 30.0
+
+[node name="ServiceKnight" parent="Enemies" unique_id=93562037 instance=ExtResource("10_knight")]
+position = Vector2(1685, 540)
+patrol_radius = 47.0
+chase_speed = 80.0
+
+[node name="MiddleWellHuntress" parent="Enemies" unique_id=267436665 instance=ExtResource("9_huntress")]
+position = Vector2(2025, 444)
+patrol_radius = 26.0
+chase_speed = 125.0
+attack_start_reach = 60.0
+
+[node name="GuardLandingKnight" parent="Enemies" unique_id=1504445767 instance=ExtResource("10_knight")]
+position = Vector2(2495, 336)
+patrol_radius = 38.0
 
 [node name="Exit" type="Area2D" parent="." unique_id=1728832607]
 position = Vector2(2547, 298)

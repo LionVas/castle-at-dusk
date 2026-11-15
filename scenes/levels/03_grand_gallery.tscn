@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/castle_level.gd" id="1_level"]
 [ext_resource type="Script" path="res://scripts/castle_backdrop.gd" id="2_backdrop"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
 [ext_resource type="PackedScene" path="res://scenes/props/wall_lantern.tscn" id="8_lantern"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/huntress.tscn" id="9_huntress"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/terrible_knight.tscn" id="10_knight"]
 [ext_resource type="Script" path="res://scripts/castle_window.gd" id="5_window"]
 
 [sub_resource type="RectangleShape2D" id="ExitShape"]
@@ -451,6 +452,26 @@ patrol_radius = 94.0
 [node name="ChoirHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
 position = Vector2(2405, 302)
 patrol_radius = 70.0
+
+[node name="LowerHallKnight" parent="Enemies" instance=ExtResource("10_knight")]
+position = Vector2(199, 576)
+patrol_radius = 42.0
+
+[node name="LowerHallHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+position = Vector2(748, 576)
+patrol_radius = 64.0
+
+[node name="FirstBalconyKnight" parent="Enemies" instance=ExtResource("10_knight")]
+position = Vector2(1172, 394)
+patrol_radius = 56.0
+
+[node name="WestBridgeKnight" parent="Enemies" instance=ExtResource("10_knight")]
+position = Vector2(2679, 320)
+patrol_radius = 35.0
+
+[node name="TowerDoorHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+position = Vector2(2916, 312)
+patrol_radius = 46.0
 
 [node name="Exit" type="Area2D" parent="."]
 position = Vector2(2969, 274)

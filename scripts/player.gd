@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+const Sound := preload("res://scripts/castle_audio.gd")
+
 const SPEED := 238.0
 const ACCELERATION := 2400.0
 const JUMP_SPEED := 452.0
@@ -32,12 +34,15 @@ var _animation_time := 0.0
 var _facing := 1
 var _attack_time := -1.0
 var _attack_hits := {}
+var _step_distance := 0.0
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var strike: ShapeCast2D = $Strike
+@onready var _audio := get_node("/root/CastleAudio") as Sound
 
 
 func _physics_process(delta: float) -> void:
+	var was_grounded := is_on_floor()
 	var axis := Input.get_axis(&"move_left", &"move_right")
 	velocity.x = move_toward(velocity.x, axis * SPEED, ACCELERATION * delta)
 	_coyote_time = JUMP_GRACE if is_on_floor() else maxf(0.0, _coyote_time - delta)
@@ -51,7 +56,17 @@ func _physics_process(delta: float) -> void:
 	# Releasing jump early gives a shorter jump over narrow breaks.
 	if Input.is_action_just_released(&"jump") and velocity.y < -210.0:
 		velocity.y = -210.0
+	var fall_speed := velocity.y
 	move_and_slide()
+	if was_grounded and is_on_floor() and absf(velocity.x) > 40.0:
+		_step_distance += absf(get_position_delta().x)
+		if _step_distance >= 42.0:
+			_step_distance = 0.0
+			_audio.play_at(global_position, Sound.STEPS.pick_random(), -17.0)
+	else:
+		_step_distance = 0.0
+	if not was_grounded and is_on_floor() and fall_speed >= 150.0:
+		_audio.play_at(global_position, Sound.LANDING, -18.0)
 
 	if _attack_time < 0.0:
 		if axis != 0.0:
@@ -60,6 +75,7 @@ func _physics_process(delta: float) -> void:
 			_attack_time = 0.0
 			_attack_hits.clear()
 			strike.position.x = _facing * ATTACK_REACH
+			_audio.play_at(global_position, Sound.WEAPON_READY, -22.0)
 	if _attack_time >= 0.0:
 		var frame_index := floori(_attack_time * ATTACK_FPS)
 		if frame_index < FRAMES["attack"].size():
@@ -77,6 +93,7 @@ func take_damage(amount: int) -> void:
 	var remaining := maxi(0, health - maxi(0, amount))
 	if remaining != health:
 		health = remaining
+		_audio.play_at(global_position, Sound.BODY_HIT, -12.0)
 		health_changed.emit(health, MAX_HEALTH)
 		if health == 0:
 			defeated.emit()

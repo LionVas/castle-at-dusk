@@ -1,10 +1,18 @@
 extends CharacterBody2D
 
 const Player := preload("res://scripts/player.gd")
+const Sound := preload("res://scripts/castle_audio.gd")
 const TERRAIN_MASK := 1
 const GRAVITY := 1320.0
-const ALERT_REACH := 146.0
-const VERTICAL_REACH := 27.0
+const ALERT_REACH := 176.0
+const ALERT_HEIGHT := 132.0
+const STRIKE_HEIGHT := 27.0
+const CHASE_LEASH := 260.0
+const JUMP_LIFT := 492.0
+const JUMP_MAX_SPEED := 218.0
+const JUMP_RISE := 70.0
+const JUMP_DROP := 66.0
+const LANDING_OFFSETS := [26.0, 42.0, 58.0, 74.0, 90.0, 106.0, 122.0, 138.0, 156.0]
 const HURT_DURATION := 0.20
 const DEATH_DURATION := 0.8
 
@@ -18,6 +26,7 @@ enum State { GUARD, ATTACK, HURT, DEFEATED }
 @export var attack_start_reach := 42.0
 @export var strike_reach := 50.0
 @export var recovery := 0.58
+@export var armored := false
 
 @export_group("Animation")
 @export var idle_texture: Texture2D
@@ -25,6 +34,8 @@ enum State { GUARD, ATTACK, HURT, DEFEATED }
 @export var attack_texture: Texture2D
 @export var hurt_texture: Texture2D
 @export var death_texture: Texture2D
+@export var jump_texture: Texture2D
+@export var fall_texture: Texture2D
 @export var frame_width := 150.0
 @export var attack_fps := 12.0
 @export var contact_frame := 3
@@ -37,10 +48,16 @@ var _facing := -1.0
 var _patrol_direction := -1.0
 var _animation: StringName
 var _animation_time := 0.0
+var _last_seen := Vector2.ZERO
+var _alert_time := 0.0
+var _jump_retry := 0.0
+var _jump_goal_x := INF
+var _jump_speed := 0.0
 
-@onready var _spawn_x := global_position.x
+@onready var _spawn := global_position
 @onready var _player := get_tree().get_first_node_in_group("player") as Player
 @onready var _sprite: Sprite2D = $Sprite
+@onready var _audio := get_node("/root/CastleAudio") as Sound
 @onready var _attack_duration := _frame_count(attack_texture) / attack_fps
 @onready var _strike_time := contact_frame / attack_fps
 @onready var _textures := {
@@ -49,6 +66,8 @@ var _animation_time := 0.0
 	&"attack": attack_texture,
 	&"hurt": hurt_texture,
 	&"death": death_texture,
+	&"jump": jump_texture,
+	&"fall": fall_texture if fall_texture != null else jump_texture,
 }
 
 
@@ -56,10 +75,13 @@ func _physics_process(delta: float) -> void:
 	var previous_elapsed := _elapsed
 	_elapsed += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
+	_jump_retry = maxf(0.0, _jump_retry - delta)
+	_alert_time = maxf(0.0, _alert_time - delta)
 	velocity.x = 0.0
+	var grounded := is_on_floor()
 	match _state:
 		State.GUARD:
-			if is_on_floor():
+			if grounded:
 				_guard(delta)
 		State.ATTACK:
 			# Deal damage once, on the contact frame of the swing.
@@ -78,15 +100,24 @@ func _physics_process(delta: float) -> void:
 					return
 				set_physics_process(false)
 
-	if not is_on_floor():
+	if not grounded:
+		if is_finite(_jump_goal_x):
+			_steer_jump(delta)
 		velocity.y = minf(900.0, velocity.y + GRAVITY * delta)
+	var fall_speed := velocity.y
 	move_and_slide()
+	if not grounded and is_on_floor():
+		_jump_goal_x = INF
+		_jump_retry = 0.16
+		if fall_speed > 160.0:
+			_audio.play_at(global_position, Sound.LANDING, -22.0)
 	_animate(delta)
 
 
 func take_damage(amount: int) -> void:
 	if health == 0 or amount <= 0:
 		return
+	_audio.play_at(global_position, Sound.ARMOR_HIT if armored else Sound.BODY_HIT, -10.0)
 	health = maxi(0, health - amount)
 	_elapsed = 0.0
 	if health == 0:
@@ -98,18 +129,26 @@ func take_damage(amount: int) -> void:
 
 
 func _guard(delta: float) -> void:
-	var left := _spawn_x - patrol_radius
-	var right := _spawn_x + patrol_radius
-	if _can_reach_player(ALERT_REACH):
+	if _can_detect_player():
+		_last_seen = _player.global_position
+		_alert_time = 0.9
 		var distance := _player.global_position.x - global_position.x
 		if absf(distance) > 1.0:
 			_facing = signf(distance)
-		if absf(distance) <= attack_start_reach:
+		if _can_hit_player(attack_start_reach):
 			if _cooldown == 0.0:
 				_state = State.ATTACK
 				_elapsed = 0.0
+				if armored:
+					_audio.play_at(global_position, Sound.WEAPON_READY, -18.0)
 			return
-		_walk(clampf(_player.global_position.x, left, right), chase_speed, delta)
+	if _alert_time > 0.0 and _player_available():
+		_follow(_last_seen, chase_speed, delta)
+		return
+	var left := _spawn.x - patrol_radius
+	var right := _spawn.x + patrol_radius
+	if global_position.x < left - 1.0 or global_position.x > right + 1.0:
+		_follow(_spawn, patrol_speed, delta)
 		return
 
 	var endpoint := left if _patrol_direction < 0.0 else right
@@ -120,45 +159,159 @@ func _guard(delta: float) -> void:
 		_patrol_direction = -_patrol_direction
 
 
+func _follow(target: Vector2, speed: float, delta: float) -> void:
+	target.x = clampf(target.x, _spawn.x - CHASE_LEASH, _spawn.x + CHASE_LEASH)
+	var target_is_higher := global_position.y - target.y > 23.0
+	var can_try_jump := _jump_retry == 0.0
+	if target_is_higher and can_try_jump:
+		_jump_retry = 0.16
+		if _plan_jump(target, delta, true):
+			return
+	if not _walk(target.x, speed, delta) and can_try_jump:
+		# The way uphill can start with a gap to a platform at the current height.
+		_jump_retry = 0.16
+		_plan_jump(target, delta, false)
+
+
 func _walk(target_x: float, speed: float, delta: float) -> bool:
 	var distance := target_x - global_position.x
 	if absf(distance) <= 0.1:
 		return true
 	var direction := signf(distance)
-	var edge := global_position + Vector2(direction * 15.0, -6.0)
-	if not _terrain_between(edge, edge + Vector2(0, 23)):
+	var ahead := global_position + Vector2(direction * 16.0, 0.0)
+	if is_on_wall() and direction * get_wall_normal().x < 0.0:
+		return false
+	if not _floor_at(ahead, 21.0, 22.0).is_finite():
 		return false
 	_facing = direction
 	velocity.x = clampf(distance / delta, -speed, speed)
 	return true
 
 
+func _plan_jump(target: Vector2, delta: float, uphill: bool) -> bool:
+	var direction := signf(target.x - global_position.x)
+	var directions := [direction] if absf(target.x - global_position.x) >= 12.0 else [-1.0, 1.0]
+	var best_score := _distance_to_target(global_position, target) - 8.0
+	var solution := Vector2.INF
+	var solution_speed := 0.0
+	for side: float in directions:
+		for offset: float in LANDING_OFFSETS:
+			var ahead := global_position + Vector2(side * offset, 0.0)
+			if absf(ahead.x - _spawn.x) > CHASE_LEASH:
+				continue
+			var landing := _floor_at(ahead, JUMP_RISE, JUMP_DROP)
+			if not landing.is_finite() or (uphill and landing.y >= global_position.y - 17.0):
+				continue
+			var score := _distance_to_target(landing, target)
+			if score >= best_score or not _has_footing(landing):
+				continue
+			var height_change := landing.y - global_position.y
+			var flight_time := (JUMP_LIFT + sqrt(JUMP_LIFT * JUMP_LIFT + 2.0 * GRAVITY * height_change)) / GRAVITY
+			var horizontal_speed := offset / maxf(flight_time - delta, delta)
+			if horizontal_speed > JUMP_MAX_SPEED or not _jump_path_clear(landing, horizontal_speed, flight_time, delta):
+				continue
+			best_score = score
+			solution = landing
+			solution_speed = horizontal_speed
+	if not solution.is_finite():
+		return false
+	_jump_goal_x = solution.x
+	_jump_speed = solution_speed
+	_facing = signf(solution.x - global_position.x)
+	velocity.y = -JUMP_LIFT
+	_steer_jump(delta)
+	return true
+
+
+func _distance_to_target(from: Vector2, to: Vector2) -> float:
+	return absf(from.x - to.x) + 1.5 * absf(from.y - to.y)
+
+
+func _has_footing(landing: Vector2) -> bool:
+	# Leave enough stone under both sides of the collision capsule.
+	for side in [-14, 14]:
+		if not _floor_at(landing + Vector2(side, 0), 12.0, 12.0).is_finite():
+			return false
+	return true
+
+
+func _jump_path_clear(landing: Vector2, speed: float, flight_time: float, delta: float) -> bool:
+	# Repeat the physics steps without moving, using the enemy's actual collision shape.
+	var simulated := global_transform
+	var vertical_speed := -JUMP_LIFT
+	var contact := KinematicCollision2D.new()
+	for _frame in range(ceili((flight_time + 0.10) / delta)):
+		var horizontal := clampf(landing.x - simulated.origin.x, -speed * delta, speed * delta)
+		var step := Vector2(horizontal, vertical_speed * delta)
+		if test_move(simulated, step, contact):
+			var position_at_hit := simulated.origin + contact.get_travel()
+			var at_landing := absf(position_at_hit.x - landing.x) < 14.0 and absf(position_at_hit.y - landing.y) < 9.0
+			return step.y > 0.0 and contact.get_normal().y <= -0.70 and at_landing
+		simulated.origin += step
+		vertical_speed += GRAVITY * delta
+	return false
+
+
+func _steer_jump(delta: float) -> void:
+	velocity.x = clampf((_jump_goal_x - global_position.x) / delta, -_jump_speed, _jump_speed)
+
+
+func _floor_at(at: Vector2, rise: float, drop: float) -> Vector2:
+	var hit := _terrain_ray(at - Vector2(0, rise), at + Vector2(0, drop))
+	if hit.is_empty() or hit.normal.y > -0.70:
+		return Vector2.INF
+	return hit.position
+
+
 func _strike() -> void:
-	if not _can_reach_player(strike_reach):
+	if not _can_hit_player(strike_reach):
 		return
 	var distance := _player.global_position.x - global_position.x
 	if distance * _facing >= -5.0:
 		_player.take_damage(attack_damage)
 
 
-func _can_reach_player(reach: float) -> bool:
-	if not is_instance_valid(_player) or _player.health <= 0 or not _player.is_physics_processing():
+func _player_available() -> bool:
+	return is_instance_valid(_player) and _player.health > 0 and _player.is_physics_processing()
+
+
+func _can_detect_player() -> bool:
+	if not _player_available():
 		return false
 	var offset := _player.global_position - global_position
-	if absf(offset.x) > reach or absf(offset.y) > VERTICAL_REACH:
+	if absf(offset.x) > ALERT_REACH or absf(offset.y) > ALERT_HEIGHT:
 		return false
+	# Look over a raised step, while still respecting solid floors and walls.
+	return _clear_chest_ray() or _terrain_ray(global_position - Vector2(0, 56),
+		_player.global_position - Vector2(0, 46)).is_empty()
+
+
+func _can_hit_player(reach: float) -> bool:
+	if not _player_available():
+		return false
+	var offset := _player.global_position - global_position
+	return absf(offset.x) <= reach and absf(offset.y) <= STRIKE_HEIGHT and _clear_chest_ray()
+
+
+func _clear_chest_ray() -> bool:
+	if global_position.is_equal_approx(_player.global_position):
+		return true
 	var chest := Vector2(0, -21)
-	return not _terrain_between(global_position + chest, _player.global_position + chest)
+	return _terrain_ray(global_position + chest, _player.global_position + chest).is_empty()
 
 
-func _terrain_between(start: Vector2, end: Vector2) -> bool:
+func _terrain_ray(start: Vector2, end: Vector2) -> Dictionary:
 	var query := PhysicsRayQueryParameters2D.create(start, end, TERRAIN_MASK)
-	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+	query.hit_from_inside = true
+	return get_world_2d().direct_space_state.intersect_ray(query)
 
 
 func _animate(delta: float) -> void:
 	var animation: StringName = &"run" if absf(velocity.x) > 1.0 else &"idle"
 	var fps := 12.0 if animation == &"run" else 7.0
+	if not is_on_floor() and jump_texture != null:
+		animation = &"jump" if velocity.y < 0.0 else &"fall"
+		fps = 10.0
 	match _state:
 		State.ATTACK:
 			animation = &"attack"
@@ -183,7 +336,8 @@ func _animate(delta: float) -> void:
 	_animation_time += delta
 	var time := _elapsed if _state != State.GUARD else _animation_time
 	var frame := floori(time * fps)
-	_sprite.frame = frame % _sprite.hframes if _state == State.GUARD else mini(frame, _sprite.hframes - 1)
+	var loop := animation == &"idle" or animation == &"run"
+	_sprite.frame = frame % _sprite.hframes if loop else mini(frame, _sprite.hframes - 1)
 	_sprite.flip_h = _facing < 0.0
 
 

@@ -1,7 +1,7 @@
 extends SceneTree
 
 const LEVELS := ["01_basement", "02_guard_wing", "03_grand_gallery", "04_upper_tower", "05_throne_room"]
-const COUNTS := [3, 5, 4, 4, 5]
+const COUNTS := [7, 9, 9, 9, 10]
 const Player := preload("res://scripts/player.gd")
 const Enemy := preload("res://scripts/melee_enemy.gd")
 
@@ -14,6 +14,10 @@ func _run() -> void:
 	for index in range(LEVELS.size()):
 		if not await _load(index) or not await _check_patrols(COUNTS[index]):
 			return
+	if not await _check_jump(0, "CellHuntress", Vector2(211, 960), Vector2(337, 916)):
+		return
+	if not await _check_jump(2, "FirstBalconyKnight", Vector2(1254, 394), Vector2(1410, 386)):
+		return
 	if not await _check_knight():
 		return
 	if not await _load(0):
@@ -68,8 +72,30 @@ func _run() -> void:
 	if not _expect(current_scene.get("chapter") == 1 and player.health == 100 and bar.value == 100,
 		"The same floor restarts with full HP"):
 		return
-	print("Combat passed: 21 placements, knight and huntress, windup, dodge, sword hits, HP and restart.")
+	print("Combat passed: 44 placements, patrols, pursuit up a step and over a gap, damage and restart.")
 	quit(0)
+
+
+func _check_jump(level_index: int, enemy_name: String, start: Vector2, destination: Vector2) -> bool:
+	if not await _load(level_index):
+		return false
+	var player: Player = current_scene.get_node("Vampire")
+	var enemy: Enemy = current_scene.get_node("Enemies/" + enemy_name)
+	player.position = destination
+	enemy.position = start
+	for other: Enemy in current_scene.get_node("Enemies").get_children():
+		if other != enemy:
+			other.set_physics_process(false)
+	var rising := func() -> bool: return enemy.velocity.y < -150.0
+	if not _expect(await _until(rising, 130) and player.health == 100,
+		"%s notices the player across terrain and takes off" % enemy_name):
+		return false
+	var landed := func() -> bool:
+		return enemy.is_on_floor() and absf(enemy.position.y - destination.y) < 1.0 and absf(enemy.position.x - destination.x) < 75.0
+	if not _expect(await _until(landed, 100), "%s lands on the intended platform at %s" % [enemy_name, enemy.position]):
+		return false
+	return _expect(await _until(func() -> bool: return player.health < 100, 110),
+		"%s can resume the fight after landing" % enemy_name)
 
 
 func _check_knight() -> bool:
@@ -102,6 +128,8 @@ func _check_knight() -> bool:
 
 
 func _check_patrols(count: int) -> bool:
+	var player := current_scene.get_node("Vampire") as CharacterBody2D
+	player.set_physics_process(false)
 	var enemies := current_scene.get_node("Enemies").get_children()
 	if not _expect(enemies.size() == count, "Expected enemy count on %s" % current_scene.name):
 		return false

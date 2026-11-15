@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/melee_enemy.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/game/huntress/idle.png" id="2"]
@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://assets/game/huntress/attack.png" id="4"]
 [ext_resource type="Texture2D" path="res://assets/game/huntress/hurt.png" id="5"]
 [ext_resource type="Texture2D" path="res://assets/game/huntress/death.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/game/huntress/jump.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/game/huntress/fall.png" id="8"]
 
 [sub_resource type="CapsuleShape2D" id="Capsule_huntress"]
 radius = 9.0
@@ -22,6 +24,8 @@ run_texture = ExtResource("3")
 attack_texture = ExtResource("4")
 hurt_texture = ExtResource("5")
 death_texture = ExtResource("6")
+jump_texture = ExtResource("7")
+fall_texture = ExtResource("8")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -18)
