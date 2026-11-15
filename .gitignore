@@ -1,0 +1,9 @@
+/.godot/
+/.mono/
+/build/
+/export/
+/assets/source/*
+!/assets/source/.gdignore
+!/assets/source/README.md
+.DS_Store
+Thumbs.db

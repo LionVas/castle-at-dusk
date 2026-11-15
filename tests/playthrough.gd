@@ -1,0 +1,145 @@
+extends SceneTree
+
+const BASEMENT := "res://scenes/levels/01_basement.tscn"
+const JUMPS := {
+	1: [252.0, 393.0, 514.0, 815.0, 933.0, 1059.0, 1189.0],
+	2: [767.0, 937.0],
+	3: [971.0, 1273.0, 1591.0],
+	4: [567.0, 705.0, 859.0, 1343.0, 1475.0, 1624.0],
+	5: [],
+}
+
+var _failed := false
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	if not _check(change_scene_to_file(BASEMENT) == OK, "Load basement"):
+		return
+	await scene_changed
+	var basement := current_scene
+	var clock := root.get_node("CastleClock")
+	if not _check(basement.get_node("Windows").get_child_count() == 0, "Basement has no windows"):
+		return
+	await _key(KEY_T)
+	if not _check(clock.get("target_night") == 0.0, "T does not change light in the basement"):
+		return
+	await _key(KEY_R)
+	await _frames(5)
+	if not _check(current_scene != basement and current_scene.scene_file_path == BASEMENT, "R restarts the current level"):
+		return
+	# A missed jump should bring the player back to the start of the same scene.
+	basement = current_scene
+	Input.action_press(&"move_right")
+	for _frame in range(180):
+		await process_frame
+		if not is_instance_valid(basement):
+			break
+	Input.action_release(&"move_right")
+	await _frames(5)
+	var after_fall: Vector2 = current_scene.get_node("Huntress").position
+	if not _check(not is_instance_valid(basement) and current_scene.scene_file_path == BASEMENT and after_fall.x < 265.0,
+		"Recover when falling off the route (position %s)" % after_fall):
+		return
+	await _key(KEY_R)
+	await _frames(5)
+
+	for chapter in range(1, 6):
+		var level := current_scene
+		if not _check(level.get("chapter") == chapter, "Open chapter %d in sequence" % chapter):
+			return
+		if chapter > 1 and not await _check_windows(level, clock):
+			return
+		var title: String = level.get("level_title")
+		if not await _cross_level(level, chapter):
+			return
+		print("Passed chapter %d: %s" % [chapter, title])
+
+	if not _check(current_scene.get_node("HUD/Finish").visible, "The throne shows the finish panel"):
+		return
+	await _key(KEY_ENTER)
+	await _frames(5)
+	if not _check(current_scene.scene_file_path == BASEMENT, "Enter returns to the basement"):
+		return
+	print("Castle playthrough passed: all five levels, window lighting, restart and ending.")
+	quit(0)
+
+
+func _cross_level(level: Node, chapter: int) -> bool:
+	var body: CharacterBody2D = level.get_node("Huntress")
+	var jumps: Array = JUMPS[chapter]
+	var next_jump := 0
+	var release_frame := -1
+	var last_position := body.position
+	for frame in range(850):
+		await physics_frame
+		if not is_instance_valid(level) or current_scene != level or level.get("finished"):
+			Input.action_release(&"move_right")
+			Input.action_release(&"jump")
+			while current_scene == null:
+				await process_frame
+			if chapter < 5 and not _check(current_scene.get("chapter") == chapter + 1 and next_jump == jumps.size(),
+				"Chapter %d: next scene %s after %d of %d jumps (last position %s)" % [
+					chapter, current_scene.name, next_jump, jumps.size(), last_position]):
+				return false
+			return true
+		last_position = body.position
+		Input.action_press(&"move_right")
+		if frame == release_frame:
+			Input.action_release(&"jump")
+		if next_jump < jumps.size() and body.position.x >= jumps[next_jump] and body.is_on_floor():
+			Input.action_press(&"jump")
+			release_frame = frame + 19
+			next_jump += 1
+	Input.action_release(&"move_right")
+	Input.action_release(&"jump")
+	return _check(false, "Stuck in chapter %d at %s (jump %d of %d)" % [chapter, body.position, next_jump, jumps.size()])
+
+
+func _check_windows(level: Node, clock: Node) -> bool:
+	var window := level.get_node("Windows").get_child(0)
+	var glow: PointLight2D
+	var sky: ColorRect
+	for child in window.get_children():
+		if child is PointLight2D:
+			glow = child
+		elif child is ColorRect:
+			sky = child
+	if not _check(glow != null and sky != null, "Window projects light and shows an exterior"):
+		return false
+	var initial := float(clock.get("target_night"))
+	await _key(KEY_T)
+	await _frames(128)
+	var night := float(clock.get("night"))
+	var blend: float = sky.material.get_shader_parameter("night")
+	var correct_energy := glow.energy < 0.4 if night == 1.0 else glow.energy > 1.0
+	return _check(night == 1.0 - initial and is_equal_approx(blend, night) and correct_energy,
+		"The exterior and the light on the floor change together")
+
+
+func _key(code: Key) -> void:
+	var press := InputEventKey.new()
+	press.keycode = code
+	press.physical_keycode = code
+	press.pressed = true
+	Input.parse_input_event(press)
+	await process_frame
+	var release := press.duplicate() as InputEventKey
+	release.pressed = false
+	Input.parse_input_event(release)
+
+
+func _frames(count: int) -> void:
+	for i in range(count):
+		await physics_frame
+
+
+func _check(condition: bool, message: String) -> bool:
+	if not condition and not _failed:
+		_failed = true
+		printerr("FAIL: ", message)
+		quit(1)
+	return condition

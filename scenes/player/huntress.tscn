@@ -1,0 +1,30 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="Texture2D" path="res://assets/game/huntress/idle.png" id="2_idle"]
+
+[sub_resource type="CapsuleShape2D" id="Capsule_player"]
+radius = 10.0
+height = 38.0
+
+[node name="Huntress" type="CharacterBody2D"]
+z_index = 5
+collision_layer = 2
+collision_mask = 1
+floor_snap_length = 12.0
+floor_constant_speed = true
+script = ExtResource("1_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -19)
+shape = SubResource("Capsule_player")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(0, -22)
+texture = ExtResource("2_idle")
+hframes = 8
+
+[node name="Camera2D" type="Camera2D" parent="."]
+offset = Vector2(0, -52)
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0

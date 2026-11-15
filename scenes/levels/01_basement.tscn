@@ -1,0 +1,221 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://scripts/castle_level.gd" id="1_level"]
+[ext_resource type="Script" path="res://scripts/castle_backdrop.gd" id="2_backdrop"]
+[ext_resource type="Script" path="res://scripts/stone_floor.gd" id="3_stone"]
+[ext_resource type="Script" path="res://scripts/castle_prop.gd" id="4_prop"]
+[ext_resource type="PackedScene" path="res://scenes/player/huntress.tscn" id="6_player"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+
+[sub_resource type="RectangleShape2D" id="ExitShape"]
+size = Vector2(54, 76)
+
+[sub_resource type="RectangleShape2D" id="Ground_264_90"]
+size = Vector2(264, 90)
+
+[sub_resource type="RectangleShape2D" id="Ground_110_48"]
+size = Vector2(110, 48)
+
+[sub_resource type="RectangleShape2D" id="Ground_124_48"]
+size = Vector2(124, 48)
+
+[sub_resource type="RectangleShape2D" id="Ground_300_52"]
+size = Vector2(300, 52)
+
+[sub_resource type="RectangleShape2D" id="Ground_94_26"]
+size = Vector2(94, 26)
+
+[sub_resource type="RectangleShape2D" id="Ground_96_26"]
+size = Vector2(96, 26)
+
+[sub_resource type="RectangleShape2D" id="Ground_110_26"]
+size = Vector2(110, 26)
+
+[sub_resource type="RectangleShape2D" id="Ground_230_48"]
+size = Vector2(230, 48)
+
+[sub_resource type="RectangleShape2D" id="Ground_186_70"]
+size = Vector2(186, 70)
+
+[node name="Basement" type="Node2D"]
+script = ExtResource("1_level")
+chapter = 1
+level_title = "Подвал"
+objective = "Поднимитесь по уступам к караульному крылу."
+world_size = Vector2i(1780, 1050)
+next_level = "res://scenes/levels/02_guard_wing.tscn"
+
+[node name="Backdrop" type="Node2D" parent="."]
+z_index = -3
+script = ExtResource("2_backdrop")
+room_size = Vector2(1780, 1050)
+wall_color = Color(0.099, 0.153, 0.157, 1)
+theme = 0
+
+[node name="Windows" type="Node2D" parent="."]
+z_index = -2
+
+[node name="Decor" type="Node2D" parent="."]
+z_index = -1
+
+[node name="StartGrate" type="Node2D" parent="Decor"]
+position = Vector2(45, 960)
+script = ExtResource("4_prop")
+kind = 7
+
+[node name="CellLantern" type="Node2D" parent="Decor"]
+position = Vector2(166, 898)
+script = ExtResource("4_prop")
+kind = 0
+
+[node name="LedgeLantern" type="Node2D" parent="Decor"]
+position = Vector2(372, 835)
+script = ExtResource("4_prop")
+kind = 0
+
+[node name="PassageGrate" type="Node2D" parent="Decor"]
+position = Vector2(625, 816)
+script = ExtResource("4_prop")
+kind = 7
+
+[node name="PassageLantern" type="Node2D" parent="Decor"]
+position = Vector2(746, 756)
+script = ExtResource("4_prop")
+kind = 0
+
+[node name="ShaftLantern" type="Node2D" parent="Decor"]
+position = Vector2(977, 634)
+script = ExtResource("4_prop")
+kind = 0
+
+[node name="ShaftColumn" type="Node2D" parent="Decor"]
+position = Vector2(1160, 664)
+script = ExtResource("4_prop")
+kind = 1
+
+[node name="UpperLantern" type="Node2D" parent="Decor"]
+position = Vector2(1325, 537)
+script = ExtResource("4_prop")
+kind = 0
+
+[node name="UpperGrate" type="Node2D" parent="Decor"]
+position = Vector2(1260, 612)
+script = ExtResource("4_prop")
+kind = 7
+
+[node name="StairLantern" type="Node2D" parent="Decor"]
+position = Vector2(1513, 516)
+script = ExtResource("4_prop")
+kind = 0
+
+[node name="GuardDoor" type="Node2D" parent="Decor"]
+position = Vector2(1715, 540)
+script = ExtResource("4_prop")
+kind = 2
+
+[node name="Terrain" type="Node2D" parent="."]
+z_index = 1
+
+[node name="LowerChamber" type="StaticBody2D" parent="Terrain"]
+position = Vector2(0, 960)
+script = ExtResource("3_stone")
+size = Vector2(264, 90)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/LowerChamber"]
+position = Vector2(132, 45)
+shape = SubResource("Ground_264_90")
+
+[node name="FirstLedge" type="StaticBody2D" parent="Terrain"]
+position = Vector2(294, 916)
+script = ExtResource("3_stone")
+size = Vector2(110, 48)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/FirstLedge"]
+position = Vector2(55, 24)
+shape = SubResource("Ground_110_48")
+
+[node name="SecondLedge" type="StaticBody2D" parent="Terrain"]
+position = Vector2(420, 868)
+script = ExtResource("3_stone")
+size = Vector2(124, 48)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SecondLedge"]
+position = Vector2(62, 24)
+shape = SubResource("Ground_124_48")
+
+[node name="SidePassage" type="StaticBody2D" parent="Terrain"]
+position = Vector2(526, 816)
+script = ExtResource("3_stone")
+size = Vector2(300, 52)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SidePassage"]
+position = Vector2(150, 26)
+shape = SubResource("Ground_300_52")
+
+[node name="ShaftWest" type="StaticBody2D" parent="Terrain"]
+position = Vector2(850, 766)
+script = ExtResource("3_stone")
+size = Vector2(94, 26)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShaftWest"]
+position = Vector2(47, 13)
+shape = SubResource("Ground_94_26")
+
+[node name="ShaftCenter" type="StaticBody2D" parent="Terrain"]
+position = Vector2(974, 714)
+script = ExtResource("3_stone")
+size = Vector2(96, 26)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShaftCenter"]
+position = Vector2(48, 13)
+shape = SubResource("Ground_96_26")
+
+[node name="ShaftEast" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1090, 664)
+script = ExtResource("3_stone")
+size = Vector2(110, 26)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ShaftEast"]
+position = Vector2(55, 13)
+shape = SubResource("Ground_110_26")
+
+[node name="UpperPassage" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1220, 612)
+script = ExtResource("3_stone")
+size = Vector2(230, 48)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/UpperPassage"]
+position = Vector2(115, 24)
+shape = SubResource("Ground_230_48")
+
+[node name="ExitStairs" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1450, 612)
+script = ExtResource("3_stone")
+size = Vector2(144, 70)
+rise = 72.0
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/ExitStairs"]
+polygon = PackedVector2Array(0, 0, 144, -72, 144, 70, 0, 70)
+
+[node name="UpperLanding" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1594, 540)
+script = ExtResource("3_stone")
+size = Vector2(186, 70)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/UpperLanding"]
+position = Vector2(93, 35)
+shape = SubResource("Ground_186_70")
+
+[node name="Huntress" parent="." instance=ExtResource("6_player")]
+position = Vector2(112, 960)
+
+[node name="Exit" type="Area2D" parent="."]
+position = Vector2(1715, 502)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Exit"]
+shape = SubResource("ExitShape")
+
+[node name="HUD" parent="." instance=ExtResource("7_hud")]
