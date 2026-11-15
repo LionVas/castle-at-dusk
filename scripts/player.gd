@@ -49,7 +49,7 @@ var _defeat_time := 0.0
 @onready var sprite: Sprite2D = $Sprite
 @onready var strike: ShapeCast2D = $Strike
 @onready var _audio := get_node("/root/CastleAudio") as Sound
-@onready var _sprite_height := sprite.position.y
+@onready var _sprite_anchor := sprite.position
 
 
 func _physics_process(delta: float) -> void:
@@ -67,6 +67,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -JUMP_SPEED
 		_jump_buffer = 0.0
 		_coyote_time = 0.0
+		_audio.play_at(global_position, Sound.JUMP, -21.0)
 	# Releasing jump early gives a shorter jump over narrow breaks.
 	if Input.is_action_just_released(&"jump") and velocity.y < -210.0:
 		velocity.y = -210.0
@@ -80,7 +81,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_step_distance = 0.0
 	if not was_grounded and is_on_floor() and fall_speed >= 150.0:
-		_audio.play_at(global_position, Sound.LANDING, -23.0)
+		_audio.play_at(global_position, Sound.LANDING, -20.0)
 
 	if _attack_time < 0.0:
 		if axis != 0.0:
@@ -111,7 +112,7 @@ func take_damage(amount: int, direction := 0.0) -> void:
 	if remaining != health:
 		health = remaining
 		_hit_reaction.begin(direction if not is_zero_approx(direction) else float(-_facing))
-		_audio.play_at(global_position, Sound.BODY_HIT, -18.0)
+		_audio.play_at(global_position, Sound.VAMPIRE_HIT, -15.0)
 		health_changed.emit(health, MAX_HEALTH)
 
 
@@ -166,4 +167,4 @@ func _show_frame(frame: int, delta: float) -> void:
 	sprite.flip_h = _facing < 0
 	sprite.offset.y = FRAME_Y_OFFSET.get(frame, 0.0)
 	sprite.frame = frame
-	_hit_reaction.draw_pose(sprite, Vector2(_facing * 5.0, _sprite_height), delta)
+	_hit_reaction.draw_pose(sprite, Vector2(_facing * _sprite_anchor.x, _sprite_anchor.y), delta)

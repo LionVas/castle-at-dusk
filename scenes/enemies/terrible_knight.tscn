@@ -39,8 +39,8 @@ position = Vector2(0, -23)
 shape = SubResource("Capsule_knight")
 
 [node name="Sprite" type="Sprite2D" parent="."]
-position = Vector2(0, -58)
-scale = Vector2(1.2, 1.2)
+position = Vector2(0, -81.2)
+scale = Vector2(1.68, 1.68)
 texture = ExtResource("2")
 flip_h = true
 hframes = 4
