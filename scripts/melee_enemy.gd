@@ -2,34 +2,34 @@ extends CharacterBody2D
 
 const Player := preload("res://scripts/player.gd")
 const TERRAIN_MASK := 1
-const MAX_HEALTH := 50
-const DAMAGE := 15
 const GRAVITY := 1320.0
-const PATROL_SPEED := 48.0
-const CHASE_SPEED := 104.0
 const ALERT_REACH := 146.0
-const START_ATTACK_REACH := 42.0
-const STRIKE_REACH := 50.0
 const VERTICAL_REACH := 27.0
-const ATTACK_FPS := 12.0
-const STRIKE_TIME := 3.0 / ATTACK_FPS
-const ATTACK_DURATION := 5.0 / ATTACK_FPS
-const RECOVERY := 0.58
 const HURT_DURATION := 0.20
 const DEATH_DURATION := 0.8
-const SPRITES := {
-	&"idle": preload("res://assets/game/huntress/idle.png"),
-	&"run": preload("res://assets/game/huntress/run.png"),
-	&"attack": preload("res://assets/game/huntress/attack.png"),
-	&"hurt": preload("res://assets/game/huntress/hurt.png"),
-	&"death": preload("res://assets/game/huntress/death.png"),
-}
 
 enum State { GUARD, ATTACK, HURT, DEFEATED }
 
 @export_range(0.0, 220.0, 1.0) var patrol_radius := 60.0
+@export var patrol_speed := 48.0
+@export var chase_speed := 104.0
+@export var max_health := 50
+@export var attack_damage := 15
+@export var attack_start_reach := 42.0
+@export var strike_reach := 50.0
+@export var recovery := 0.58
 
-var health := MAX_HEALTH
+@export_group("Animation")
+@export var idle_texture: Texture2D
+@export var run_texture: Texture2D
+@export var attack_texture: Texture2D
+@export var hurt_texture: Texture2D
+@export var death_texture: Texture2D
+@export var frame_width := 150.0
+@export var attack_fps := 12.0
+@export var contact_frame := 3
+
+@onready var health := max_health
 var _state := State.GUARD
 var _elapsed := 0.0
 var _cooldown := 0.0
@@ -41,6 +41,15 @@ var _animation_time := 0.0
 @onready var _spawn_x := global_position.x
 @onready var _player := get_tree().get_first_node_in_group("player") as Player
 @onready var _sprite: Sprite2D = $Sprite
+@onready var _attack_duration := _frame_count(attack_texture) / attack_fps
+@onready var _strike_time := contact_frame / attack_fps
+@onready var _textures := {
+	&"idle": idle_texture,
+	&"run": run_texture,
+	&"attack": attack_texture,
+	&"hurt": hurt_texture,
+	&"death": death_texture,
+}
 
 
 func _physics_process(delta: float) -> void:
@@ -53,17 +62,20 @@ func _physics_process(delta: float) -> void:
 			if is_on_floor():
 				_guard(delta)
 		State.ATTACK:
-			# Only the frame with the spear arc deals damage. Facing is locked during the swing.
-			if previous_elapsed < STRIKE_TIME and _elapsed >= STRIKE_TIME:
+			# Deal damage once, on the contact frame of the swing.
+			if previous_elapsed < _strike_time and _elapsed >= _strike_time:
 				_strike()
-			if _elapsed >= ATTACK_DURATION:
+			if _elapsed >= _attack_duration:
 				_state = State.GUARD
-				_cooldown = RECOVERY
+				_cooldown = recovery
 		State.HURT:
 			if _elapsed >= HURT_DURATION:
 				_state = State.GUARD
 		State.DEFEATED:
 			if _elapsed >= DEATH_DURATION and is_on_floor():
+				if death_texture == null:
+					queue_free()
+					return
 				set_physics_process(false)
 
 	if not is_on_floor():
@@ -92,19 +104,19 @@ func _guard(delta: float) -> void:
 		var distance := _player.global_position.x - global_position.x
 		if absf(distance) > 1.0:
 			_facing = signf(distance)
-		if absf(distance) <= START_ATTACK_REACH:
+		if absf(distance) <= attack_start_reach:
 			if _cooldown == 0.0:
 				_state = State.ATTACK
 				_elapsed = 0.0
 			return
-		_walk(clampf(_player.global_position.x, left, right), CHASE_SPEED, delta)
+		_walk(clampf(_player.global_position.x, left, right), chase_speed, delta)
 		return
 
 	var endpoint := left if _patrol_direction < 0.0 else right
 	if absf(global_position.x - endpoint) <= 0.1 or is_on_wall():
 		_patrol_direction = -_patrol_direction
 		endpoint = left if _patrol_direction < 0.0 else right
-	if not _walk(endpoint, PATROL_SPEED, delta):
+	if not _walk(endpoint, patrol_speed, delta):
 		_patrol_direction = -_patrol_direction
 
 
@@ -122,11 +134,11 @@ func _walk(target_x: float, speed: float, delta: float) -> bool:
 
 
 func _strike() -> void:
-	if not _can_reach_player(STRIKE_REACH):
+	if not _can_reach_player(strike_reach):
 		return
 	var distance := _player.global_position.x - global_position.x
 	if distance * _facing >= -5.0:
-		_player.take_damage(DAMAGE)
+		_player.take_damage(attack_damage)
 
 
 func _can_reach_player(reach: float) -> bool:
@@ -150,20 +162,30 @@ func _animate(delta: float) -> void:
 	match _state:
 		State.ATTACK:
 			animation = &"attack"
-			fps = ATTACK_FPS
+			fps = attack_fps
 		State.HURT:
 			animation = &"hurt"
 			fps = 15.0
 		State.DEFEATED:
-			animation = &"death"
-			fps = 10.0
+			if death_texture != null:
+				animation = &"death"
+				fps = 10.0
+			else:
+				# Use the last hurt pose as the knight fades out.
+				animation = &"hurt"
+				fps = 15.0
+				_sprite.self_modulate.a = 1.0 - smoothstep(0.20, DEATH_DURATION, _elapsed)
 	if _animation != animation:
 		_animation = animation
 		_animation_time = 0.0
-		_sprite.texture = SPRITES[animation]
-		_sprite.hframes = roundi(_sprite.texture.get_width() / 150.0)
+		_sprite.texture = _textures[animation]
+		_sprite.hframes = _frame_count(_sprite.texture)
 	_animation_time += delta
 	var time := _elapsed if _state != State.GUARD else _animation_time
 	var frame := floori(time * fps)
 	_sprite.frame = frame % _sprite.hframes if _state == State.GUARD else mini(frame, _sprite.hframes - 1)
 	_sprite.flip_h = _facing < 0.0
+
+
+func _frame_count(texture: Texture2D) -> int:
+	return roundi(texture.get_width() / frame_width)
