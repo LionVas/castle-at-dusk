@@ -22,6 +22,7 @@ const FRAMES := {
 const AIR_FRAME_OFFSET := {22: 68.0, 23: 111.0, 24: 118.0, 25: 26.0, 26: -2.0}
 
 signal health_changed(current: int, maximum: int)
+signal defeated
 
 var health := MAX_HEALTH
 var _coyote_time := 0.0
@@ -77,6 +78,8 @@ func take_damage(amount: int) -> void:
 	if remaining != health:
 		health = remaining
 		health_changed.emit(health, MAX_HEALTH)
+		if health == 0:
+			defeated.emit()
 
 
 func _hit_targets() -> void:

@@ -26,6 +26,7 @@ func _ready() -> void:
 	camera.reset_smoothing()
 	$HUD.configure(chapter, level_title, objective, has_windows)
 	player.health_changed.connect($HUD.update_health)
+	player.defeated.connect(_restart_after_defeat)
 	$HUD.update_health(player.health, Player.MAX_HEALTH)
 	exit_area.body_entered.connect(_reach_exit)
 
@@ -57,6 +58,12 @@ func _reach_exit(body: Node2D) -> void:
 	player.velocity = Vector2.ZERO
 	player.set_physics_process(false)
 	$HUD.show_finish()
+
+
+func _restart_after_defeat() -> void:
+	if not finished:
+		player.set_physics_process(false)
+		_load_level(scene_file_path)
 
 
 func _load_level(path: String) -> void:

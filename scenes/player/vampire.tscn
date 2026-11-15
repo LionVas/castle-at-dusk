@@ -10,7 +10,7 @@ height = 38.0
 [sub_resource type="RectangleShape2D" id="Rectangle_strike"]
 size = Vector2(42, 30)
 
-[node name="Vampire" type="CharacterBody2D"]
+[node name="Vampire" type="CharacterBody2D" groups=["player"]]
 z_index = 5
 collision_layer = 2
 collision_mask = 1

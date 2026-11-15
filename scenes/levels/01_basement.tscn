@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/player/vampire.tscn" id="6_player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
 [ext_resource type="PackedScene" path="res://scenes/props/wall_lantern.tscn" id="8_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/huntress.tscn" id="9_huntress"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ax8we"]
 shader = ExtResource("2_na163")
@@ -390,6 +391,20 @@ shape = SubResource("Ground_202_78")
 
 [node name="Vampire" parent="." unique_id=392904507 instance=ExtResource("6_player")]
 position = Vector2(112, 960)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="PassageHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+position = Vector2(710, 816)
+patrol_radius = 72.0
+
+[node name="UpperPassageHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+position = Vector2(1350, 612)
+patrol_radius = 54.0
+
+[node name="WellHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+position = Vector2(2232, 398)
+patrol_radius = 36.0
 
 [node name="Exit" type="Area2D" parent="." unique_id=1728832607]
 position = Vector2(2547, 298)

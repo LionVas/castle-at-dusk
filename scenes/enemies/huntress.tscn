@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/huntress_enemy.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/game/huntress/idle.png" id="2"]
+
+[sub_resource type="CapsuleShape2D" id="Capsule_huntress"]
+radius = 9.0
+height = 36.0
+
+[node name="Huntress" type="CharacterBody2D"]
+z_index = 4
+collision_layer = 4
+collision_mask = 1
+floor_snap_length = 8.0
+script = ExtResource("1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -18)
+shape = SubResource("Capsule_huntress")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(0, -22)
+texture = ExtResource("2")
+flip_h = true
+hframes = 8

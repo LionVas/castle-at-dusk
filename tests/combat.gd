@@ -1,0 +1,122 @@
+extends SceneTree
+
+const LEVELS := ["01_basement", "02_guard_wing", "03_grand_gallery", "04_upper_tower", "05_throne_room"]
+const COUNTS := [3, 4, 4, 4, 5]
+const Player := preload("res://scripts/player.gd")
+const Huntress := preload("res://scripts/huntress_enemy.gd")
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	for index in range(LEVELS.size()):
+		if not await _load(index) or not await _check_patrols(COUNTS[index]):
+			return
+	if not await _load(0):
+		return
+	var player: Player = current_scene.get_node("Vampire")
+	var hunter: Huntress = current_scene.get_node("Enemies/PassageHuntress")
+	var start := hunter.position.x
+	player.position = hunter.position + Vector2(-96, 0)
+	var sprite: Sprite2D = hunter.get_node("Sprite")
+	var winding_up := func() -> bool: return sprite.texture.resource_path.ends_with("/attack.png")
+	if not _expect(await _until(winding_up, 95) and hunter.position.x < start and player.health == 100,
+		"The huntress approaches and winds up before dealing damage"):
+		return
+	player.position = hunter.position + Vector2(35, 0)
+	await _frames(32)
+	if not _expect(player.health == 100, "Moving behind the windup avoids the attack"):
+		return
+	if not _expect(await _until(func() -> bool: return player.health < 100, 95),
+		"The next swing can hit the vampire"):
+		return
+	var bar: ProgressBar = current_scene.get_node("HUD/Top/Health/Bar")
+	if not _expect(player.health == 85 and bar.value == 85, "One spear hit deals 15 damage and updates HP"):
+		return
+
+	player.position = hunter.position + Vector2(-35, 0)
+	_click(true)
+	await _frames(14)
+	_click(false)
+	if not _expect(hunter.health == 25 and sprite.texture.resource_path.ends_with("/hurt.png"),
+		"The vampire's sword damages and interrupts the huntress"):
+		return
+	await _frames(9)
+	_click(true)
+	await _frames(14)
+	_click(false)
+	if not _expect(hunter.health == 0 and hunter.collision_layer == 0 and sprite.texture.resource_path.ends_with("/death.png"),
+		"The second sword hit defeats the huntress and disables her hitbox"):
+		return
+
+	if not await _load(0):
+		return
+	var original_id := current_scene.get_instance_id()
+	player = current_scene.get_node("Vampire")
+	hunter = current_scene.get_node("Enemies/PassageHuntress")
+	player.position = hunter.position + Vector2(-35, 0)
+	var reloaded := func() -> bool: return current_scene != null and current_scene.get_instance_id() != original_id
+	if not _expect(await _until(reloaded, 545),
+		"Repeated spear hits restart the level at zero HP"):
+		return
+	player = current_scene.get_node("Vampire")
+	bar = current_scene.get_node("HUD/Top/Health/Bar")
+	if not _expect(current_scene.get("chapter") == 1 and player.health == 100 and bar.value == 100,
+		"The same floor restarts with full HP"):
+		return
+	print("Combat passed: all 20 placements, patrols, windup, dodge, sword hits, HP and restart.")
+	quit(0)
+
+
+func _check_patrols(count: int) -> bool:
+	var enemies := current_scene.get_node("Enemies").get_children()
+	if not _expect(enemies.size() == count, "Expected huntress count on %s" % current_scene.name):
+		return false
+	var starts: Array[Vector2] = []
+	for hunter: Huntress in enemies:
+		starts.append(hunter.position)
+	await _frames(160)
+	for index in range(enemies.size()):
+		var hunter: Huntress = enemies[index]
+		var traveled := absf(hunter.position.x - starts[index].x)
+		if not _expect(traveled > 1.0 and traveled <= hunter.patrol_radius + 0.1
+			and hunter.is_on_floor(), "%s patrols her platform" % hunter.name):
+			return false
+	return true
+
+
+func _load(index: int) -> bool:
+	var path := "res://scenes/levels/%s.tscn" % LEVELS[index]
+	if not _expect(change_scene_to_file(path) == OK, "Load %s" % LEVELS[index]):
+		return false
+	await scene_changed
+	return true
+
+
+func _click(pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
+func _until(condition: Callable, limit: int) -> bool:
+	for _frame in range(limit):
+		await physics_frame
+		if condition.call():
+			return true
+	return false
+
+
+func _frames(count: int) -> void:
+	for _frame in range(count):
+		await physics_frame
+
+
+func _expect(condition: bool, message: String) -> bool:
+	if not condition:
+		printerr("FAIL: ", message)
+		quit(1)
+	return condition
