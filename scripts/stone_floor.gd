@@ -10,6 +10,26 @@ const GOTHIC_TILES := preload("res://assets/game/castle/gothic_tiles.png")
 @export var carpet := false
 
 
+func _ready() -> void:
+	# Inset the shadow caster slightly so light still reaches the visible rim of the stone.
+	var left := 2.0
+	var right := size.x - 2.0
+	var top := 5.0
+	var bottom := maxf(0.0, -rise) + size.y - 2.0
+	var polygon := OccluderPolygon2D.new()
+	polygon.polygon = PackedVector2Array([
+		Vector2(left, top - rise * left / size.x),
+		Vector2(right, top - rise * right / size.x),
+		Vector2(right, bottom),
+		Vector2(left, bottom),
+	])
+	var occluder := LightOccluder2D.new()
+	occluder.name = "StoneShadow"
+	occluder.occluder = polygon
+	occluder.sdf_collision = false
+	add_child(occluder)
+
+
 func _draw() -> void:
 	if is_zero_approx(rise):
 		_stone(Rect2(Vector2.ZERO, size))

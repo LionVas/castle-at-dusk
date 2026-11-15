@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/castle_level.gd" id="1_level"]
 [ext_resource type="Script" path="res://scripts/castle_backdrop.gd" id="2_backdrop"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/castle_prop.gd" id="4_prop"]
 [ext_resource type="PackedScene" path="res://scenes/player/huntress.tscn" id="6_player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_lantern.tscn" id="8_lantern"]
 
 [sub_resource type="RectangleShape2D" id="ExitShape"]
 size = Vector2(54, 76)
@@ -37,18 +38,33 @@ size = Vector2(230, 48)
 [sub_resource type="RectangleShape2D" id="Ground_186_70"]
 size = Vector2(186, 70)
 
+[sub_resource type="RectangleShape2D" id="Ground_126_30"]
+size = Vector2(126, 30)
+
+[sub_resource type="RectangleShape2D" id="Ground_117_31"]
+size = Vector2(117, 31)
+
+[sub_resource type="RectangleShape2D" id="Ground_164_42"]
+size = Vector2(164, 42)
+
+[sub_resource type="RectangleShape2D" id="Ground_202_78"]
+size = Vector2(202, 78)
+
 [node name="Basement" type="Node2D"]
 script = ExtResource("1_level")
 chapter = 1
 level_title = "Подвал"
-objective = "Поднимитесь по уступам к караульному крылу."
-world_size = Vector2i(1780, 1050)
+objective = "Через камеры и две шахты поднимитесь к караульному крылу."
+world_size = Vector2i(2626, 1050)
 next_level = "res://scenes/levels/02_guard_wing.tscn"
+
+[node name="Ambient" type="CanvasModulate" parent="."]
+color = Color(0.69, 0.74, 0.80, 1)
 
 [node name="Backdrop" type="Node2D" parent="."]
 z_index = -3
 script = ExtResource("2_backdrop")
-room_size = Vector2(1780, 1050)
+room_size = Vector2(2626, 1050)
 wall_color = Color(0.099, 0.153, 0.157, 1)
 theme = 0
 
@@ -63,55 +79,67 @@ position = Vector2(45, 960)
 script = ExtResource("4_prop")
 kind = 7
 
-[node name="CellLantern" type="Node2D" parent="Decor"]
+[node name="CellLantern" parent="Decor" instance=ExtResource("8_lantern")]
 position = Vector2(166, 898)
-script = ExtResource("4_prop")
-kind = 0
 
-[node name="LedgeLantern" type="Node2D" parent="Decor"]
+[node name="LedgeLantern" parent="Decor" instance=ExtResource("8_lantern")]
 position = Vector2(372, 835)
-script = ExtResource("4_prop")
-kind = 0
 
 [node name="PassageGrate" type="Node2D" parent="Decor"]
 position = Vector2(625, 816)
 script = ExtResource("4_prop")
 kind = 7
 
-[node name="PassageLantern" type="Node2D" parent="Decor"]
+[node name="PassageLantern" parent="Decor" instance=ExtResource("8_lantern")]
 position = Vector2(746, 756)
-script = ExtResource("4_prop")
-kind = 0
 
-[node name="ShaftLantern" type="Node2D" parent="Decor"]
+[node name="ShaftLantern" parent="Decor" instance=ExtResource("8_lantern")]
 position = Vector2(977, 634)
-script = ExtResource("4_prop")
-kind = 0
 
 [node name="ShaftColumn" type="Node2D" parent="Decor"]
 position = Vector2(1160, 664)
 script = ExtResource("4_prop")
 kind = 1
 
-[node name="UpperLantern" type="Node2D" parent="Decor"]
+[node name="UpperLantern" parent="Decor" instance=ExtResource("8_lantern")]
 position = Vector2(1325, 537)
-script = ExtResource("4_prop")
-kind = 0
 
 [node name="UpperGrate" type="Node2D" parent="Decor"]
 position = Vector2(1260, 612)
 script = ExtResource("4_prop")
 kind = 7
 
-[node name="StairLantern" type="Node2D" parent="Decor"]
+[node name="StairLantern" parent="Decor" instance=ExtResource("8_lantern")]
 position = Vector2(1513, 516)
-script = ExtResource("4_prop")
-kind = 0
 
 [node name="GuardDoor" type="Node2D" parent="Decor"]
-position = Vector2(1715, 540)
+position = Vector2(2547, 336)
 script = ExtResource("4_prop")
 kind = 2
+
+[node name="ServiceGrate" type="Node2D" parent="Decor"]
+position = Vector2(1708, 540)
+script = ExtResource("4_prop")
+kind = 7
+
+[node name="WellLowerLantern" parent="Decor" instance=ExtResource("8_lantern")]
+position = Vector2(1848, 443)
+
+[node name="WellColumn" type="Node2D" parent="Decor"]
+position = Vector2(2012, 444)
+script = ExtResource("4_prop")
+kind = 1
+
+[node name="WellUpperLantern" parent="Decor" instance=ExtResource("8_lantern")]
+position = Vector2(2154, 352)
+
+[node name="FinalStairLantern" parent="Decor" instance=ExtResource("8_lantern")]
+position = Vector2(2364, 306)
+
+[node name="ExitGrate" type="Node2D" parent="Decor"]
+position = Vector2(2449, 336)
+script = ExtResource("4_prop")
+kind = 7
 
 [node name="Terrain" type="Node2D" parent="."]
 z_index = 1
@@ -188,13 +216,13 @@ size = Vector2(230, 48)
 position = Vector2(115, 24)
 shape = SubResource("Ground_230_48")
 
-[node name="ExitStairs" type="StaticBody2D" parent="Terrain"]
+[node name="ServiceStairs" type="StaticBody2D" parent="Terrain"]
 position = Vector2(1450, 612)
 script = ExtResource("3_stone")
 size = Vector2(144, 70)
 rise = 72.0
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/ExitStairs"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/ServiceStairs"]
 polygon = PackedVector2Array(0, 0, 144, -72, 144, 70, 0, 70)
 
 [node name="UpperLanding" type="StaticBody2D" parent="Terrain"]
@@ -206,11 +234,56 @@ size = Vector2(186, 70)
 position = Vector2(93, 35)
 shape = SubResource("Ground_186_70")
 
+[node name="WellLowerLedge" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1812, 492)
+script = ExtResource("3_stone")
+size = Vector2(126, 30)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/WellLowerLedge"]
+position = Vector2(63, 15)
+shape = SubResource("Ground_126_30")
+
+[node name="WellMiddleLedge" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1970, 444)
+script = ExtResource("3_stone")
+size = Vector2(117, 31)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/WellMiddleLedge"]
+position = Vector2(58.5, 15.5)
+shape = SubResource("Ground_117_31")
+
+[node name="WellUpperLanding" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2120, 398)
+script = ExtResource("3_stone")
+size = Vector2(164, 42)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/WellUpperLanding"]
+position = Vector2(82, 21)
+shape = SubResource("Ground_164_42")
+
+[node name="ExitStairs" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2284, 398)
+script = ExtResource("3_stone")
+size = Vector2(140, 66)
+rise = 62.0
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/ExitStairs"]
+polygon = PackedVector2Array(0, 0, 140, -62, 140, 66, 0, 66)
+
+[node name="GuardLanding" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2424, 336)
+script = ExtResource("3_stone")
+size = Vector2(202, 78)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/GuardLanding"]
+position = Vector2(101, 39)
+shape = SubResource("Ground_202_78")
+
 [node name="Huntress" parent="." instance=ExtResource("6_player")]
 position = Vector2(112, 960)
 
 [node name="Exit" type="Area2D" parent="."]
-position = Vector2(1715, 502)
+position = Vector2(2547, 298)
 collision_layer = 0
 collision_mask = 2
 monitorable = false

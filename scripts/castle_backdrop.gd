@@ -24,24 +24,36 @@ func _draw() -> void:
 			_arch(Vector2(78, 973), Vector2(112, 144))
 			_arch(Vector2(625, 813), Vector2(136, 136))
 			_arch(Vector2(1300, 610), Vector2(124, 128))
+			_arch(Vector2(1710, 540), Vector2(113, 138))
+			_arch(Vector2(2010, 709), Vector2(302, 465))
+			_arch(Vector2(2451, 335), Vector2(108, 128))
 		1:
 			for x in [131.0, 341.0, 720.0, 1173.0, 1637.0, 1882.0]:
 				_arch(Vector2(x, 441.0 if x < 536.0 else (480.0 if x < 1400.0 else 400.0)), Vector2(89, 130))
+			_arch(Vector2(2000, 447), Vector2(112, 145))
+			_arch(Vector2(2278, 639), Vector2(232, 263))
+			_arch(Vector2(2790, 382), Vector2(169, 218))
 		2:
-			for x in [144.0, 405.0, 741.0, 1010.0, 1338.0, 1730.0, 2018.0]:
+			for x in [144.0, 405.0, 741.0, 1010.0, 1338.0, 1730.0, 2018.0, 2215.0, 2489.0, 2725.0, 3000.0]:
 				_arch(Vector2(x, 578), Vector2(128, 165))
 			draw_rect(Rect2(0, 150, room_size.x, 4), wall_color.lightened(0.11))
 		3:
-			draw_rect(Rect2(430, 519, 1218, 576), Color(0.025, 0.037, 0.066, 0.26))
-			for x in [440.0, 594.0, 878.0, 1140.0, 1388.0, 1650.0]:
+			draw_rect(Rect2(430, 519, 2166, 576), Color(0.025, 0.037, 0.066, 0.26))
+			for x in [440.0, 594.0, 878.0, 1140.0, 1388.0, 1650.0, 2126.0, 2424.0, 2588.0]:
 				draw_rect(Rect2(x, 460, 10, 520), wall_color.darkened(0.28))
 			_arch(Vector2(1863, 588), Vector2(240, 272))
 			draw_rect(Rect2(1668, 324, 316, 12), wall_color.lightened(0.13))
+			_arch(Vector2(2363, 673), Vector2(337, 431))
+			_arch(Vector2(2909, 313), Vector2(263, 273))
+			draw_rect(Rect2(2772, 49, 278, 9), wall_color.lightened(0.14))
 		4:
-			draw_rect(Rect2(326, 86, room_size.x - 326, 5), wall_color.lightened(0.15))
-			draw_rect(Rect2(328, 105, 12, 366), wall_color.darkened(0.34))
+			draw_rect(Rect2(818, 86, room_size.x - 818, 5), wall_color.lightened(0.15))
+			draw_rect(Rect2(810, 105, 12, 420), wall_color.darkened(0.34))
 			_arch(Vector2(165, 470), Vector2(136, 234))
 			_arch(Vector2(375, 471), Vector2(128, 355))
+			_arch(Vector2(563, 470), Vector2(158, 209))
+			_arch(Vector2(710, 479), Vector2(128, 279))
+			_arch(Vector2(1884, 470), Vector2(144, 228))
 
 
 func _arch(base: Vector2, size: Vector2) -> void:

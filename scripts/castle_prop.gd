@@ -2,10 +2,9 @@
 extends Node2D
 
 const GOTHIC := preload("res://assets/game/castle/gothic_props.png")
-const OLD := preload("res://assets/game/castle/old_castle_props.png")
 const TILES := preload("res://assets/game/castle/old_castle_tiles.png")
 const MASK := preload("res://shaders/prop_alpha.gdshader")
-const GLOW := preload("res://assets/game/castle/lantern_glow.tres")
+const WALL_LANTERN := preload("res://scenes/props/wall_lantern.tscn")
 
 @export_enum("Фонарь", "Колонна", "Дверь", "Горгулья", "Люстра", "Знамя", "Трон", "Решётка") var kind: int
 @export var accent := Color("#623443")
@@ -16,24 +15,11 @@ func _ready() -> void:
 	mask.shader = MASK
 	material = mask
 	if kind == 0:
-		var lamp := PointLight2D.new()
-		lamp.texture = GLOW
-		lamp.position = Vector2(0, 12)
-		lamp.color = Color("#ffc77e")
-		lamp.energy = 0.57
-		lamp.range_z_min = -4
-		lamp.range_z_max = 5
-		add_child(lamp)
+		add_child(WALL_LANTERN.instantiate())
 
 
 func _draw() -> void:
 	match kind:
-		0:
-			# The lantern's own warm lamp is fixed through the day/night cycle.
-			draw_texture_rect_region(OLD, Rect2(-58, -44, 116, 90), Rect2(24, 124, 142, 111), Color(0.96, 0.91, 0.81))
-			draw_rect(Rect2(-5, -8, 10, 18), Color("#24292d"))
-			draw_rect(Rect2(-3, -4, 6, 8), Color("#f7c980"))
-			draw_line(Vector2(-7, -6), Vector2(7, -6), Color("#7d6044"), 2)
 		1:
 			draw_texture_rect_region(GOTHIC, Rect2(-16, -130, 32, 132), Rect2(20, 42, 26, 100), Color(1.26, 1.18, 1.18))
 		2:

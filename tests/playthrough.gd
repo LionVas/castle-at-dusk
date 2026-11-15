@@ -2,10 +2,10 @@ extends SceneTree
 
 const BASEMENT := "res://scenes/levels/01_basement.tscn"
 const JUMPS := {
-	1: [252.0, 393.0, 514.0, 815.0, 933.0, 1059.0, 1189.0],
-	2: [767.0, 937.0],
-	3: [971.0, 1273.0, 1591.0],
-	4: [567.0, 705.0, 859.0, 1343.0, 1475.0, 1624.0],
+	1: [252.0, 393.0, 514.0, 815.0, 933.0, 1059.0, 1189.0, 1750.0, 1917.0, 2065.0],
+	2: [767.0, 937.0, 2125.0, 2320.0],
+	3: [971.0, 1273.0, 1591.0, 2516.0, 2730.0],
+	4: [567.0, 705.0, 859.0, 1343.0, 1475.0, 1624.0, 2290.0, 2453.0],
 	5: [],
 }
 
@@ -51,6 +51,8 @@ func _run() -> void:
 		var level := current_scene
 		if not _check(level.get("chapter") == chapter, "Open chapter %d in sequence" % chapter):
 			return
+		if not await _check_lanterns(level):
+			return
 		if chapter > 1 and not await _check_windows(level, clock):
 			return
 		var title: String = level.get("level_title")
@@ -64,7 +66,7 @@ func _run() -> void:
 	await _frames(5)
 	if not _check(current_scene.scene_file_path == BASEMENT, "Enter returns to the basement"):
 		return
-	print("Castle playthrough passed: all five levels, window lighting, restart and ending.")
+	print("Castle playthrough passed: all five expanded levels, lanterns, windows, restart and ending.")
 	quit(0)
 
 
@@ -74,7 +76,7 @@ func _cross_level(level: Node, chapter: int) -> bool:
 	var next_jump := 0
 	var release_frame := -1
 	var last_position := body.position
-	for frame in range(850):
+	for frame in range(1150):
 		await physics_frame
 		if not is_instance_valid(level) or current_scene != level or level.get("finished"):
 			Input.action_release(&"move_right")
@@ -118,6 +120,18 @@ func _check_windows(level: Node, clock: Node) -> bool:
 	var correct_energy := glow.energy < 0.4 if night == 1.0 else glow.energy > 1.0
 	return _check(night == 1.0 - initial and is_equal_approx(blend, night) and correct_energy,
 		"The exterior and the light on the floor change together")
+
+
+func _check_lanterns(level: Node) -> bool:
+	var lights := level.get_node("Decor").find_children("Light", "PointLight2D", true, false)
+	if not _check(not lights.is_empty(), "Chapter has real wall lights"):
+		return false
+	var lamp: PointLight2D = lights.front()
+	var initial := lamp.energy
+	await _frames(16)
+	return _check(lamp.shadow_enabled and absf(lamp.energy - initial) > 0.005
+		and level.get_node("Terrain").find_child("StoneShadow", true, false) != null,
+		"Wall light flickers and geometry can cast shadows")
 
 
 func _key(code: Key) -> void:
