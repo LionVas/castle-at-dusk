@@ -6,7 +6,8 @@ const TILES := preload("res://assets/game/castle/old_castle_tiles.png")
 const MASK := preload("res://shaders/prop_alpha.gdshader")
 const WALL_LANTERN := preload("res://scenes/props/wall_lantern.tscn")
 const BANNER := 5
-const BANNER_NIGHT := Color(0.45, 0.52, 0.69)
+const THRONE := 6
+const DECOR_NIGHT := Color(0.45, 0.52, 0.69)
 const EMBROIDERY := [
 	"++.............++",
 	"++++....+....++++",
@@ -29,9 +30,9 @@ func _ready() -> void:
 	material = mask
 	if kind == 0:
 		add_child(WALL_LANTERN.instantiate())
-	elif kind == BANNER and not Engine.is_editor_hint():
-		CastleClock.light_changed.connect(_set_banner_light)
-		_set_banner_light(CastleClock.night)
+	elif (kind == BANNER or kind == THRONE) and not Engine.is_editor_hint():
+		CastleClock.light_changed.connect(_set_decor_light)
+		_set_decor_light(CastleClock.night)
 
 
 func _draw() -> void:
@@ -46,7 +47,7 @@ func _draw() -> void:
 			draw_texture_rect_region(GOTHIC, Rect2(-38, 0, 76, 80), Rect2(54, 0, 61, 59), Color(1.6, 1.51, 1.29))
 		BANNER:
 			_banner()
-		6:
+		THRONE:
 			_throne()
 		7:
 			draw_texture_rect_region(GOTHIC, Rect2(-30, -80, 60, 80), Rect2(304, 219, 48, 57), Color(1.61, 1.53, 1.48))
@@ -56,9 +57,9 @@ func _draw() -> void:
 			draw_texture_rect_region(GOTHIC, Rect2(-54, -83, 108, 83), Rect2(23, 76, 94, 70), Color(1.5, 1.42, 1.22))
 
 
-func _set_banner_light(night: float) -> void:
-	# The cloth still receives local light from windows and lanterns.
-	self_modulate = Color.WHITE.lerp(BANNER_NIGHT, night)
+func _set_decor_light(night: float) -> void:
+	# The prop still receives local light from windows and lanterns.
+	self_modulate = Color.WHITE.lerp(DECOR_NIGHT, night)
 
 
 func _banner() -> void:
@@ -95,14 +96,7 @@ func _banner() -> void:
 		draw_rect(Rect2(x, y, 4, 2), Color(0.59, 0.33, 0.33, 0.19))
 		draw_rect(Rect2(-x - 4, y + 2, 4, 2), Color(0.08, 0.03, 0.04, 0.23))
 
-	# A small embroidered bat in muted brass.
-	for y in range(EMBROIDERY.size()):
-		var row: String = EMBROIDERY[y]
-		for x in range(row.length()):
-			if row[x] == ".":
-				continue
-			var thread := brass if row[x] == "#" else old_gold
-			draw_rect(Rect2(x * 2 - 17, y * 2 + 43, 2, 2), thread)
+	_bat_emblem(Vector2(-17, 43), brass, old_gold)
 
 	draw_rect(Rect2(-34, 1, 68, 5), Color("#382d27"))
 	draw_rect(Rect2(-32, 1, 64, 2), brass)
@@ -114,24 +108,67 @@ func _banner() -> void:
 		draw_rect(Rect2(x - 2, 2, 2, 5), accent.lightened(0.08))
 
 
+func _bat_emblem(origin: Vector2, bright: Color, muted: Color) -> void:
+	for y in range(EMBROIDERY.size()):
+		var row: String = EMBROIDERY[y]
+		for x in range(row.length()):
+			if row[x] != ".":
+				var thread := bright if row[x] == "#" else muted
+				draw_rect(Rect2(origin + Vector2(x * 2, y * 2), Vector2(2, 2)), thread)
+
+
 func _throne() -> void:
-	var crown := PackedVector2Array([
-		Vector2(-36, -106), Vector2(-27, -106), Vector2(-27, -112), Vector2(-13, -112),
-		Vector2(-13, -118), Vector2(-5, -118), Vector2(-5, -124), Vector2(5, -124),
-		Vector2(5, -118), Vector2(13, -118), Vector2(13, -112), Vector2(27, -112),
-		Vector2(27, -106), Vector2(36, -106), Vector2(36, -24), Vector2(-36, -24),
+	var frame := Color("#32262a")
+	var bronze := Color("#66503a")
+	var brass := Color("#987a4a")
+	var brass_edge := Color("#b09864")
+	var velvet := accent
+	var velvet_shadow := velvet.darkened(0.45)
+
+	# The stepped arch, narrow ribs and brasswork echo the castle window frames.
+	_throne_arch(37, -130, -29, frame)
+	_throne_arch(34, -126, -32, bronze)
+	_throne_arch(32, -124, -35, brass)
+	_throne_arch(28, -120, -36, velvet_shadow)
+	_throne_arch(26, -118, -38, velvet)
+	draw_rect(Rect2(-24, -94, 5, 52), velvet.darkened(0.25))
+	draw_rect(Rect2(16, -96, 7, 56), velvet.lightened(0.045))
+	_bat_emblem(Vector2(-17, -98), brass_edge, bronze)
+	for y in range(-72, -42, 8):
+		var offset := 4 if posmod(y, 16) == 8 else 0
+		for x in range(-17 + offset, 21, 10):
+			draw_rect(Rect2(x, y, 4, 2), velvet_shadow)
+			draw_rect(Rect2(x + 1, y - 1, 2, 1), velvet.lightened(0.18))
+	for x in [-35, 30]:
+		for y in range(-104, -45, 10):
+			draw_rect(Rect2(x + 1, y, 3, 2), brass_edge)
+
+	# A shaded seat, carved armrests and a stone plinth at floor level.
+	draw_rect(Rect2(-44, -38, 88, 22), frame)
+	draw_rect(Rect2(-38, -36, 76, 8), velvet.lightened(0.12))
+	draw_rect(Rect2(-40, -28, 80, 6), velvet_shadow)
+	draw_rect(Rect2(-41, -23, 82, 3), bronze)
+	draw_rect(Rect2(-38, -23, 76, 1), brass)
+	for x in [-45, 34]:
+		draw_rect(Rect2(x + 1, -49, 10, 40), frame)
+		draw_rect(Rect2(x + 3, -48, 5, 36), bronze)
+		draw_rect(Rect2(x + 3, -44, 2, 26), brass)
+		draw_rect(Rect2(x - 2, -49, 15, 5), brass)
+		draw_rect(Rect2(x, -50, 11, 2), brass_edge)
+	draw_rect(Rect2(-49, -10, 98, 10), Color("#172220"))
+	draw_texture_rect_region(TILES, Rect2(-46, -9, 92, 9), Rect2(320, 176, 32, 12), Color(1.19, 1.17, 1.12))
+	draw_rect(Rect2(-47, -10, 94, 2), Color("#55543c"))
+
+
+func _throne_arch(half_span: int, top: int, bottom: int, tint: Color) -> void:
+	var left_edge := PackedVector2Array([
+		Vector2(-half_span, bottom), Vector2(-half_span, top + 22),
+		Vector2(-half_span + 6, top + 22), Vector2(-half_span + 6, top + 14),
+		Vector2(-half_span + 13, top + 14), Vector2(-half_span + 13, top + 8),
+		Vector2(-7, top + 8), Vector2(-7, top),
 	])
-	draw_colored_polygon(crown, Color("#705536"))
-	draw_rect(Rect2(-29, -102, 58, 67), Color("#351b25"))
-	for row in range(4):
-		for column in range(3):
-			var i := Rect2(-23 + column * 15 + (row % 2) * 5, -95 + row * 13, 9, 7)
-			draw_rect(i, Color("#562835"))
-			draw_rect(Rect2(i.position + Vector2(2, 0), Vector2(5, 1)), Color("#81414a"))
-	draw_rect(Rect2(-44, -39, 88, 10), Color("#69482d"))
-	draw_rect(Rect2(-44, -40, 88, 2), Color("#b58a46"))
-	draw_rect(Rect2(-37, -33, 74, 8), Color("#632839"))
-	draw_texture_rect_region(TILES, Rect2(-49, -22, 98, 22), Rect2(320, 152, 32, 24), Color(1.18, 0.89, 0.63))
-	for x in [-39, 34]:
-		draw_rect(Rect2(x, -107, 5, 68), Color("#a67b3e"))
-		draw_rect(Rect2(x - 1, -112, 7, 5), Color("#bf9a5f"))
+	var points := left_edge.duplicate()
+	for index in range(left_edge.size() - 1, -1, -1):
+		var point := left_edge[index]
+		points.append(Vector2(-point.x, point.y))
+	draw_colored_polygon(points, tint)
