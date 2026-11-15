@@ -1,6 +1,7 @@
 extends Node2D
 
 const FIRST_LEVEL := "res://scenes/levels/01_basement.tscn"
+const Player := preload("res://scripts/player.gd")
 
 @export var chapter := 1
 @export var level_title := "Подвал"
@@ -12,7 +13,7 @@ const FIRST_LEVEL := "res://scenes/levels/01_basement.tscn"
 var finished := false
 var _changing_scene := false
 
-@onready var player: CharacterBody2D = $Huntress
+@onready var player: Player = $Vampire
 @onready var exit_area: Area2D = $Exit
 
 
@@ -24,6 +25,8 @@ func _ready() -> void:
 	camera.limit_bottom = world_size.y
 	camera.reset_smoothing()
 	$HUD.configure(chapter, level_title, objective, has_windows)
+	player.health_changed.connect($HUD.update_health)
+	$HUD.update_health(player.health, Player.MAX_HEALTH)
 	exit_area.body_entered.connect(_reach_exit)
 
 

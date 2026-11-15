@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/castle_hud.gd" id="1"]
 
@@ -14,6 +14,19 @@ corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_health_back"]
+bg_color = Color(0.08, 0.06, 0.075, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.49, 0.36, 0.27, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_health_fill"]
+bg_color = Color(0.62, 0.19, 0.27, 1)
+border_width_top = 1
+border_color = Color(0.83, 0.36, 0.43, 1)
 
 [node name="HUD" type="CanvasLayer"]
 layer = 8
@@ -38,6 +51,37 @@ theme_override_colors/font_color = Color(0.83, 0.86, 0.90, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.07, 0.10, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 13
+
+[node name="Health" type="HBoxContainer" parent="Top"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Bar" type="ProgressBar" parent="Top/Health"]
+custom_minimum_size = Vector2(108, 9)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBox_health_back")
+theme_override_styles/fill = SubResource("StyleBox_health_fill")
+value = 100.0
+show_percentage = false
+
+[node name="Value" type="Label" parent="Top/Health"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.82, 0.80, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.07, 0.10, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 12
+text = "100 / 100"
+
+[node name="AttackHint" type="Label" parent="Top/Health"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.85, 0.89, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.07, 0.10, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 12
+text = "·  ЛКМ Атака"
 
 [node name="Time" type="PanelContainer" parent="."]
 anchor_left = 1.0

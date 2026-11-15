@@ -1,13 +1,16 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
-[ext_resource type="Texture2D" path="res://assets/game/huntress/idle.png" id="2_idle"]
+[ext_resource type="Texture2D" path="res://assets/game/vampire/vampire.png" id="2_vampire"]
 
 [sub_resource type="CapsuleShape2D" id="Capsule_player"]
 radius = 10.0
 height = 38.0
 
-[node name="Huntress" type="CharacterBody2D"]
+[sub_resource type="RectangleShape2D" id="Rectangle_strike"]
+size = Vector2(42, 30)
+
+[node name="Vampire" type="CharacterBody2D"]
 z_index = 5
 collision_layer = 2
 collision_mask = 1
@@ -20,9 +23,18 @@ position = Vector2(0, -19)
 shape = SubResource("Capsule_player")
 
 [node name="Sprite" type="Sprite2D" parent="."]
-position = Vector2(0, -22)
-texture = ExtResource("2_idle")
-hframes = 8
+position = Vector2(5, -35.7)
+scale = Vector2(0.34, 0.34)
+texture = ExtResource("2_vampire")
+hframes = 4
+vframes = 9
+
+[node name="Strike" type="ShapeCast2D" parent="."]
+position = Vector2(29, -22)
+enabled = false
+shape = SubResource("Rectangle_strike")
+target_position = Vector2(0, 0)
+collision_mask = 4
 
 [node name="Camera2D" type="Camera2D" parent="."]
 offset = Vector2(0, -52)

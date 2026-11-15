@@ -5,9 +5,22 @@ const GOTHIC := preload("res://assets/game/castle/gothic_props.png")
 const TILES := preload("res://assets/game/castle/old_castle_tiles.png")
 const MASK := preload("res://shaders/prop_alpha.gdshader")
 const WALL_LANTERN := preload("res://scenes/props/wall_lantern.tscn")
+const BANNER := 5
+const BANNER_NIGHT := Color(0.45, 0.52, 0.69)
+const EMBROIDERY := [
+	"++.............++",
+	"++++....+....++++",
+	".+##+..+#+..+##+.",
+	"..+##++###++##+..",
+	"...+#########+...",
+	"....++#####++....",
+	"......+###+......",
+	".......+#+.......",
+	"........+........",
+]
 
 @export_enum("Фонарь", "Колонна", "Дверь", "Горгулья", "Люстра", "Знамя", "Трон", "Решётка", "Обломки", "Лестница в глубине") var kind: int
-@export var accent := Color("#623443")
+@export var accent := Color("#623039")
 
 
 func _ready() -> void:
@@ -16,6 +29,9 @@ func _ready() -> void:
 	material = mask
 	if kind == 0:
 		add_child(WALL_LANTERN.instantiate())
+	elif kind == BANNER and not Engine.is_editor_hint():
+		CastleClock.light_changed.connect(_set_banner_light)
+		_set_banner_light(CastleClock.night)
 
 
 func _draw() -> void:
@@ -28,17 +44,8 @@ func _draw() -> void:
 			draw_texture_rect_region(GOTHIC, Rect2(-44, -102, 88, 102), Rect2(302, 62, 55, 77), Color(1.7, 1.65, 1.62))
 		4:
 			draw_texture_rect_region(GOTHIC, Rect2(-38, 0, 76, 80), Rect2(54, 0, 61, 59), Color(1.6, 1.51, 1.29))
-		5:
-			draw_rect(Rect2(-35, 0, 70, 4), Color("#8e755b"))
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(-28, 4), Vector2(28, 4), Vector2(28, 96), Vector2(0, 112), Vector2(-28, 96),
-			]), accent)
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(0, 30), Vector2(14, 54), Vector2(0, 82), Vector2(-14, 54),
-			]), Color("#af885a"))
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(0, 40), Vector2(8, 54), Vector2(0, 70), Vector2(-8, 54),
-			]), accent.darkened(0.32))
+		BANNER:
+			_banner()
 		6:
 			_throne()
 		7:
@@ -47,6 +54,64 @@ func _draw() -> void:
 			draw_texture_rect_region(GOTHIC, Rect2(-63, -58, 126, 58), Rect2(16, 213, 144, 62), Color(1.43, 1.42, 1.36))
 		9:
 			draw_texture_rect_region(GOTHIC, Rect2(-54, -83, 108, 83), Rect2(23, 76, 94, 70), Color(1.5, 1.42, 1.22))
+
+
+func _set_banner_light(night: float) -> void:
+	# The cloth still receives local light from windows and lanterns.
+	self_modulate = Color.WHITE.lerp(BANNER_NIGHT, night)
+
+
+func _banner() -> void:
+	var brass := Color("#94774a")
+	var old_gold := Color("#695033")
+	var cloth_edge := accent.darkened(0.54)
+	var highlights := [accent.darkened(0.29), accent, accent.darkened(0.2), accent.lightened(0.06), accent.darkened(0.36)]
+	var fold_ends := [-16, -8, 2, 12, 28]
+
+	# Draw in two-pixel bands to give the cloth a stepped hem and keep the folds inside it.
+	for y in range(6, 112, 2):
+		var inset := maxi(0, y - 88)
+		var left := -28 + inset
+		var right := 28 - inset
+		draw_rect(Rect2(left, y, right - left, 2), cloth_edge)
+		var fold_start := -28
+		for i in range(fold_ends.size()):
+			var start := maxi(fold_start, left + 2)
+			var end := mini(fold_ends[i], right - 2)
+			if end > start:
+				draw_rect(Rect2(start, y, end - start, 2), highlights[i])
+			fold_start = fold_ends[i]
+		if y < 12:
+			draw_rect(Rect2(left + 2, y, right - left - 4, 2), old_gold)
+		elif y > 90:
+			draw_rect(Rect2(left + 2, y, 2, 2), old_gold)
+			draw_rect(Rect2(right - 4, y, 2, 2), brass)
+		elif y % 6 == 0:
+			draw_rect(Rect2(left + 4, y, 2, 2), brass)
+			draw_rect(Rect2(right - 6, y, 2, 2), old_gold)
+
+	for y in range(16, 90, 6):
+		var x := -18 + posmod(y * 7, 36)
+		draw_rect(Rect2(x, y, 4, 2), Color(0.59, 0.33, 0.33, 0.19))
+		draw_rect(Rect2(-x - 4, y + 2, 4, 2), Color(0.08, 0.03, 0.04, 0.23))
+
+	# A small embroidered bat in muted brass.
+	for y in range(EMBROIDERY.size()):
+		var row: String = EMBROIDERY[y]
+		for x in range(row.length()):
+			if row[x] == ".":
+				continue
+			var thread := brass if row[x] == "#" else old_gold
+			draw_rect(Rect2(x * 2 - 17, y * 2 + 43, 2, 2), thread)
+
+	draw_rect(Rect2(-34, 1, 68, 5), Color("#382d27"))
+	draw_rect(Rect2(-32, 1, 64, 2), brass)
+	for x in [-34, 30]:
+		draw_rect(Rect2(x, 0, 4, 7), old_gold)
+		draw_rect(Rect2(x, 1, 4, 2), brass)
+	for x in [-22, -8, 8, 22]:
+		draw_rect(Rect2(x - 2, 2, 4, 7), cloth_edge)
+		draw_rect(Rect2(x - 2, 2, 2, 5), accent.lightened(0.08))
 
 
 func _throne() -> void:

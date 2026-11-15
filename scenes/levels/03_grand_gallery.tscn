@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/castle_backdrop.gd" id="2_backdrop"]
 [ext_resource type="Script" path="res://scripts/stone_floor.gd" id="3_stone"]
 [ext_resource type="Script" path="res://scripts/castle_prop.gd" id="4_prop"]
-[ext_resource type="PackedScene" path="res://scenes/player/huntress.tscn" id="6_player"]
+[ext_resource type="PackedScene" path="res://scenes/player/vampire.tscn" id="6_player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
 [ext_resource type="PackedScene" path="res://scenes/props/wall_lantern.tscn" id="8_lantern"]
 [ext_resource type="Script" path="res://scripts/castle_window.gd" id="5_window"]
@@ -430,7 +430,7 @@ gothic = true
 position = Vector2(110, 39)
 shape = SubResource("Ground_220_78")
 
-[node name="Huntress" parent="." instance=ExtResource("6_player")]
+[node name="Vampire" parent="." instance=ExtResource("6_player")]
 position = Vector2(105, 576)
 
 [node name="Exit" type="Area2D" parent="."]

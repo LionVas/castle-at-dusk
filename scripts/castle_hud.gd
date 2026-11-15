@@ -5,6 +5,8 @@ extends CanvasLayer
 @onready var time_of_day: Label = $Time/Label
 @onready var help: Label = $Help/Label
 @onready var finish: PanelContainer = $Finish
+@onready var health_bar: ProgressBar = $Top/Health/Bar
+@onready var health_label: Label = $Top/Health/Value
 
 
 func configure(chapter: int, title: String, objective: String, has_windows: bool) -> void:
@@ -29,3 +31,9 @@ func _update_clock(night: float) -> void:
 
 func show_finish() -> void:
 	finish.show()
+
+
+func update_health(current: int, maximum: int) -> void:
+	health_bar.max_value = maximum
+	health_bar.value = current
+	health_label.text = "%d / %d" % [current, maximum]

@@ -40,7 +40,7 @@ func _run() -> void:
 			break
 	Input.action_release(&"move_right")
 	await _frames(5)
-	var after_fall: Vector2 = current_scene.get_node("Huntress").position
+	var after_fall: Vector2 = current_scene.get_node("Vampire").position
 	if not _check(not is_instance_valid(basement) and current_scene.scene_file_path == BASEMENT and after_fall.x < 265.0,
 		"Recover when falling off the route (position %s)" % after_fall):
 		return
@@ -71,7 +71,7 @@ func _run() -> void:
 
 
 func _cross_level(level: Node, chapter: int) -> bool:
-	var body: CharacterBody2D = level.get_node("Huntress")
+	var body: CharacterBody2D = level.get_node("Vampire")
 	var jumps: Array = JUMPS[chapter]
 	var next_jump := 0
 	var release_frame := -1
