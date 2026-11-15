@@ -8,5 +8,8 @@
 - `audio/female-hurt/` — Female Hurt Grunts & Groans by AuraVoice (Nocturnal_Vanguard). CC0: https://opengameart.org/content/female-hurt-grunts-groans.
 - `audio/jump-landing/` — Jump Landing Sound by MentalSanityOff, submitted by qubodup. CC0: https://opengameart.org/content/jump-landing-sound.
 - `audio/dungeon-ambience/` — Dungeon Ambience by yd. CC0: https://opengameart.org/content/dungeon-ambience.
+- `audio/sword-starninjas/` — 20 Sword Sound Effects (Attacks and Clashes) by StarNinjas: 10 sword attacks and 10 sword clashes, also suitable for metallic impacts or blocks. CC0: https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes.
+- `audio/sword-swishes/` — Swishes Sound Pack by artisticdude: 13 light and heavy weapon swings. CC0: https://opengameart.org/content/swishes-sound-pack.
+- `audio/metal-impacts/` — Metal Impact Sounds by BMacZero (Brian MacIntosh): 7 metallic impact sounds, potentially useful for armor. CC0: https://opengameart.org/content/metal-impact-sounds.
 
 Original ZIPs are retained alongside their extracted contents. Source assets are local and excluded from Git and Godot import; copy selected files to `assets/game/` when they are used in the game.
