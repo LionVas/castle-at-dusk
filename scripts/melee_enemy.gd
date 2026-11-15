@@ -2,6 +2,7 @@ extends CharacterBody2D
 
 const Player := preload("res://scripts/player.gd")
 const Sound := preload("res://scripts/castle_audio.gd")
+const HitReaction := preload("res://scripts/hit_reaction.gd")
 const TERRAIN_MASK := 1
 const GRAVITY := 1320.0
 const ALERT_REACH := 176.0
@@ -53,10 +54,12 @@ var _alert_time := 0.0
 var _jump_retry := 0.0
 var _jump_goal_x := INF
 var _jump_speed := 0.0
+var _hit_reaction := HitReaction.new()
 
 @onready var _spawn := global_position
 @onready var _player := get_tree().get_first_node_in_group("player") as Player
 @onready var _sprite: Sprite2D = $Sprite
+@onready var _sprite_anchor := _sprite.position
 @onready var _audio := get_node("/root/CastleAudio") as Sound
 @onready var _attack_duration := _frame_count(attack_texture) / attack_fps
 @onready var _strike_time := contact_frame / attack_fps
@@ -118,6 +121,8 @@ func take_damage(amount: int) -> void:
 	if health == 0 or amount <= 0:
 		return
 	health = maxi(0, health - amount)
+	var away := signf(global_position.x - _player.global_position.x) if is_instance_valid(_player) else 0.0
+	_hit_reaction.begin(away if away != 0.0 else -_facing)
 	if armored:
 		_audio.play_at(global_position, Sound.ARMOR_HIT, -16.0)
 	else:
@@ -270,7 +275,7 @@ func _strike() -> void:
 		return
 	var distance := _player.global_position.x - global_position.x
 	if distance * _facing >= -5.0:
-		_player.take_damage(attack_damage)
+		_player.take_damage(attack_damage, _facing)
 
 
 func _player_available() -> bool:
@@ -341,6 +346,7 @@ func _animate(delta: float) -> void:
 	var loop := animation == &"idle" or animation == &"run"
 	_sprite.frame = frame % _sprite.hframes if loop else mini(frame, _sprite.hframes - 1)
 	_sprite.flip_h = _facing < 0.0
+	_hit_reaction.draw_pose(_sprite, _sprite_anchor, delta)
 
 
 func _frame_count(texture: Texture2D) -> int:

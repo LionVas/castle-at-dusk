@@ -49,7 +49,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _reach_exit(body: Node2D) -> void:
-	if body != player or _changing_scene or finished:
+	if body != player or _changing_scene or finished or player.health == 0:
 		return
 	if not next_level.is_empty():
 		_load_level(next_level)

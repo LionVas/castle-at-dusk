@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 const Sound := preload("res://scripts/castle_audio.gd")
+const HitReaction := preload("res://scripts/hit_reaction.gd")
 
 const SPEED := 238.0
 const ACCELERATION := 2400.0
@@ -13,16 +14,21 @@ const ATTACK_DAMAGE := 25
 const ATTACK_FPS := 13.0
 const FIRST_STRIKE_FRAME := 2
 const ATTACK_REACH := 29.0
+const BRACE_FRAME := 8
+const DEFEAT_FPS := 12.0
 const FRAMES := {
 	"idle": [0, 1, 2, 3, 4, 5],
 	"run": [12, 13, 14, 15, 16],
 	"jump": [22, 23, 24],
 	"fall": [24, 25, 26],
 	"attack": [8, 9, 10, 11],
+	"defeat": [28, 29, 30, 31, 32, 33, 34],
 }
-# The source jump frames already move vertically inside their cells.
-# Reanchor them at the feet because the body supplies the actual jump motion.
-const AIR_FRAME_OFFSET := {22: 68.0, 23: 111.0, 24: 118.0, 25: 26.0, 26: -2.0}
+# Keep the feet aligned with the body when a pose uses a different part of its atlas cell.
+const FRAME_Y_OFFSET := {
+	22: 68.0, 23: 111.0, 24: 118.0, 25: 26.0, 26: -2.0,
+	28: -10.0, 29: -10.0, 30: -10.0, 31: -12.0, 32: -15.0, 33: -14.0, 34: -14.0,
+}
 
 signal health_changed(current: int, maximum: int)
 signal defeated
@@ -36,13 +42,19 @@ var _facing := 1
 var _attack_time := -1.0
 var _attack_hits := {}
 var _step_distance := 0.0
+var _hit_reaction := HitReaction.new()
+var _defeat_time := 0.0
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var strike: ShapeCast2D = $Strike
 @onready var _audio := get_node("/root/CastleAudio") as Sound
+@onready var _sprite_height := sprite.position.y
 
 
 func _physics_process(delta: float) -> void:
+	if health == 0:
+		_animate_defeat(delta)
+		return
 	var was_grounded := is_on_floor()
 	var axis := Input.get_axis(&"move_left", &"move_right")
 	velocity.x = move_toward(velocity.x, axis * SPEED, ACCELERATION * delta)
@@ -79,7 +91,7 @@ func _physics_process(delta: float) -> void:
 	if _attack_time >= 0.0:
 		var frame_index := floori(_attack_time * ATTACK_FPS)
 		if frame_index < FRAMES["attack"].size():
-			_show_frame(FRAMES["attack"][frame_index])
+			_show_frame(FRAMES["attack"][frame_index], delta)
 			if frame_index >= FIRST_STRIKE_FRAME:
 				_hit_targets()
 			_attack_time += delta
@@ -89,14 +101,27 @@ func _physics_process(delta: float) -> void:
 	_animate(delta)
 
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int, direction := 0.0) -> void:
 	var remaining := maxi(0, health - maxi(0, amount))
 	if remaining != health:
 		health = remaining
+		_hit_reaction.begin(direction if not is_zero_approx(direction) else float(-_facing))
 		_audio.play_at(global_position, Sound.BODY_HIT, -18.0)
 		health_changed.emit(health, MAX_HEALTH)
-		if health == 0:
-			defeated.emit()
+
+
+func _animate_defeat(delta: float) -> void:
+	velocity.x = 0.0
+	if not is_on_floor():
+		velocity.y = minf(velocity.y + GRAVITY * delta, 900.0)
+	move_and_slide()
+	var frames: Array = FRAMES["defeat"]
+	var frame_index := mini(floori(_defeat_time * DEFEAT_FPS), frames.size() - 1)
+	_show_frame(frames[frame_index], delta)
+	_defeat_time += delta
+	if _defeat_time >= frames.size() / DEFEAT_FPS:
+		set_physics_process(false)
+		defeated.emit()
 
 
 func _hit_targets() -> void:
@@ -128,11 +153,12 @@ func _animate(delta: float) -> void:
 		index = mini(index, frames.size() - 1)
 	else:
 		index %= frames.size()
-	_show_frame(frames[index])
+	var frame: int = BRACE_FRAME if _hit_reaction.is_bracing() else frames[index]
+	_show_frame(frame, delta)
 
 
-func _show_frame(frame: int) -> void:
+func _show_frame(frame: int, delta: float) -> void:
 	sprite.flip_h = _facing < 0
-	sprite.position.x = _facing * 5.0
-	sprite.offset.y = AIR_FRAME_OFFSET.get(frame, 0.0)
+	sprite.offset.y = FRAME_Y_OFFSET.get(frame, 0.0)
 	sprite.frame = frame
+	_hit_reaction.draw_pose(sprite, Vector2(_facing * 5.0, _sprite_height), delta)

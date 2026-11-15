@@ -41,12 +41,15 @@ func _run() -> void:
 	var bar: ProgressBar = current_scene.get_node("HUD/Top/Health/Bar")
 	if not _expect(player.health == 85 and bar.value == 85, "One spear hit deals 15 damage and updates HP"):
 		return
+	await _frames(2)
+	if not _expect(player.sprite.rotation > 0.07, "The vampire recoils away from the spear"):
+		return
 
 	player.position = hunter.position + Vector2(-35, 0)
 	_click(true)
 	await _frames(14)
 	_click(false)
-	if not _expect(hunter.health == 25 and sprite.texture.resource_path.ends_with("/hurt.png"),
+	if not _expect(hunter.health == 25 and absf(sprite.rotation) > 0.07 and sprite.texture.resource_path.ends_with("/hurt.png"),
 		"The vampire's sword damages and interrupts the huntress"):
 		return
 	await _frames(9)
@@ -63,9 +66,14 @@ func _run() -> void:
 	player = current_scene.get_node("Vampire")
 	hunter = current_scene.get_node("Enemies/PassageHuntress")
 	player.position = hunter.position + Vector2(-35, 0)
+	if not _expect(await _until(func() -> bool: return player.health == 0, 545), "Repeated hits reduce HP to zero"):
+		return
+	await _frames(8)
+	if not _expect(current_scene.get_instance_id() == original_id and player.sprite.frame >= 28,
+		"The vampire plays a defeat pose before the level reloads"):
+		return
 	var reloaded := func() -> bool: return current_scene != null and current_scene.get_instance_id() != original_id
-	if not _expect(await _until(reloaded, 545),
-		"Repeated spear hits restart the level at zero HP"):
+	if not _expect(await _until(reloaded, 45), "The floor reloads when the defeat animation finishes"):
 		return
 	player = current_scene.get_node("Vampire")
 	bar = current_scene.get_node("HUD/Top/Health/Bar")
