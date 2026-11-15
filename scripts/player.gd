@@ -40,6 +40,7 @@ var _animation := ""
 var _animation_time := 0.0
 var _facing := 1
 var _attack_time := -1.0
+var _swing_played := false
 var _attack_hits := {}
 var _step_distance := 0.0
 var _hit_reaction := HitReaction.new()
@@ -86,6 +87,7 @@ func _physics_process(delta: float) -> void:
 			_facing = 1 if axis > 0.0 else -1
 		if Input.is_action_just_pressed(&"attack") and health > 0:
 			_attack_time = 0.0
+			_swing_played = false
 			_attack_hits.clear()
 			strike.position.x = _facing * ATTACK_REACH
 	if _attack_time >= 0.0:
@@ -93,6 +95,9 @@ func _physics_process(delta: float) -> void:
 		if frame_index < FRAMES["attack"].size():
 			_show_frame(FRAMES["attack"][frame_index], delta)
 			if frame_index >= FIRST_STRIKE_FRAME:
+				if not _swing_played:
+					_swing_played = true
+					_audio.play_at(global_position, Sound.LIGHT_SWINGS.pick_random(), -21.0)
 				_hit_targets()
 			_attack_time += delta
 			return

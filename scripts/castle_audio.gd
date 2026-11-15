@@ -1,27 +1,31 @@
 extends Node
 
-const DUNGEON := preload("res://assets/game/audio/dungeon.ogg")
-const LANDING := preload("res://assets/game/audio/landing.wav")
-const ARMOR_HIT := preload("res://assets/game/audio/armor_hit.ogg")
-const BODY_HIT := preload("res://assets/game/audio/body_hit.ogg")
-const HUNTRESS_HURT := preload("res://assets/game/audio/huntress_hurt.wav")
-const HUNTRESS_DEFEAT := preload("res://assets/game/audio/huntress_defeat.wav")
-const STEPS := [
-	preload("res://assets/game/audio/step_1.ogg"),
-	preload("res://assets/game/audio/step_2.ogg"),
-]
+const AUDIO_DIR := "res://assets/game/audio/"
+const DUNGEON := "dungeon.ogg"
+const LANDING := "landing.wav"
+const ARMOR_HIT := "armor_plate_hit.wav"
+const BLADE_CLASH := "blade_clash.wav"
+const HEAVY_SWING := "swing_heavy.wav"
+const LIGHT_SWINGS := ["swing_light_1.wav", "swing_light_2.wav"]
+const BODY_HIT := "body_hit.ogg"
+const HUNTRESS_HURT := "huntress_hurt.wav"
+const HUNTRESS_DEFEAT := "huntress_defeat.wav"
+const STEPS := ["step_1.ogg", "step_2.ogg"]
 const VOICE_COUNT := 12
 
 var _voices: Array[AudioStreamPlayer2D] = []
+var _clips: Dictionary[String, AudioStream] = {}
 var _next_voice := 0
 
 
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	for clip: String in [LANDING, ARMOR_HIT, BLADE_CLASH, HEAVY_SWING, BODY_HIT, HUNTRESS_HURT, HUNTRESS_DEFEAT] + LIGHT_SWINGS + STEPS:
+		_clips[clip] = load(AUDIO_DIR + clip) as AudioStream
 	var ambience := AudioStreamPlayer.new()
 	ambience.name = "DungeonAmbience"
-	var loop := DUNGEON.duplicate() as AudioStreamOggVorbis
+	var loop := (load(AUDIO_DIR + DUNGEON) as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
 	loop.loop = true
 	ambience.stream = loop
 	ambience.volume_db = -29.0
@@ -34,13 +38,13 @@ func _ready() -> void:
 		_voices.append(voice)
 
 
-func play_at(at: Vector2, stream: AudioStream, volume_db: float) -> void:
+func play_at(at: Vector2, clip: String, volume_db: float) -> void:
 	if _voices.is_empty():
 		return
 	var sound := _voices[_next_voice]
 	_next_voice = (_next_voice + 1) % _voices.size()
 	sound.stop()
-	sound.stream = stream
+	sound.stream = _clips[clip]
 	sound.volume_db = volume_db
 	sound.global_position = at
 	sound.play()

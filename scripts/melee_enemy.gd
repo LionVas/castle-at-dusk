@@ -124,7 +124,9 @@ func take_damage(amount: int) -> void:
 	var away := signf(global_position.x - _player.global_position.x) if is_instance_valid(_player) else 0.0
 	_hit_reaction.begin(away if away != 0.0 else -_facing)
 	if armored:
-		_audio.play_at(global_position, Sound.ARMOR_HIT, -16.0)
+		var sword_extended := _state == State.ATTACK and _elapsed >= _strike_time and _elapsed < _strike_time + 1.0 / attack_fps
+		var blades_meet := sword_extended and away * _facing < 0.0 and _can_hit_player(strike_reach)
+		_audio.play_at(global_position, Sound.BLADE_CLASH if blades_meet else Sound.ARMOR_HIT, -18.0)
 	else:
 		var reaction := Sound.HUNTRESS_DEFEAT if health == 0 else Sound.HUNTRESS_HURT
 		_audio.play_at(global_position, reaction, -15.0)
@@ -271,6 +273,10 @@ func _floor_at(at: Vector2, rise: float, drop: float) -> Vector2:
 
 
 func _strike() -> void:
+	if armored:
+		_audio.play_at(global_position, Sound.HEAVY_SWING, -20.0)
+	else:
+		_audio.play_at(global_position, Sound.LIGHT_SWINGS[0], -26.0)
 	if not _can_hit_player(strike_reach):
 		return
 	var distance := _player.global_position.x - global_position.x

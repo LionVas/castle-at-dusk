@@ -12,4 +12,6 @@
 - `audio/sword-swishes/` — Swishes Sound Pack by artisticdude: 13 light and heavy weapon swings. CC0: https://opengameart.org/content/swishes-sound-pack.
 - `audio/metal-impacts/` — Metal Impact Sounds by BMacZero (Brian MacIntosh): 7 metallic impact sounds, potentially useful for armor. CC0: https://opengameart.org/content/metal-impact-sounds.
 
+The game uses trimmed mono clips from `swish-12.wav` and `swish-13.wav` for light swings, `swish-3.wav` for the knight's heavy swing, `clink1_0.wav` for armor hits, and `sword_clash.4.ogg` for sword clashes.
+
 Original ZIPs are retained alongside their extracted contents. Source assets are local and excluded from Git and Godot import; copy selected files to `assets/game/` when they are used in the game.
