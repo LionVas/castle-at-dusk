@@ -110,15 +110,19 @@ func _physics_process(delta: float) -> void:
 		_jump_goal_x = INF
 		_jump_retry = 0.16
 		if fall_speed > 160.0:
-			_audio.play_at(global_position, Sound.LANDING, -22.0)
+			_audio.play_at(global_position, Sound.LANDING, -29.0)
 	_animate(delta)
 
 
 func take_damage(amount: int) -> void:
 	if health == 0 or amount <= 0:
 		return
-	_audio.play_at(global_position, Sound.ARMOR_HIT if armored else Sound.BODY_HIT, -10.0)
 	health = maxi(0, health - amount)
+	if armored:
+		_audio.play_at(global_position, Sound.ARMOR_HIT, -16.0)
+	else:
+		var reaction := Sound.HUNTRESS_DEFEAT if health == 0 else Sound.HUNTRESS_HURT
+		_audio.play_at(global_position, reaction, -15.0)
 	_elapsed = 0.0
 	if health == 0:
 		_state = State.DEFEATED
@@ -139,8 +143,6 @@ func _guard(delta: float) -> void:
 			if _cooldown == 0.0:
 				_state = State.ATTACK
 				_elapsed = 0.0
-				if armored:
-					_audio.play_at(global_position, Sound.WEAPON_READY, -18.0)
 			return
 	if _alert_time > 0.0 and _player_available():
 		_follow(_last_seen, chase_speed, delta)

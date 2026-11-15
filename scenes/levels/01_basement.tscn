@@ -397,7 +397,7 @@ position = Vector2(112, 960)
 
 [node name="PassageHuntress" parent="Enemies" unique_id=1455619806 instance=ExtResource("9_huntress")]
 position = Vector2(710, 816)
-patrol_radius = 72.0
+patrol_radius = 96.0
 
 [node name="UpperPassageHuntress" parent="Enemies" unique_id=1268840587 instance=ExtResource("9_huntress")]
 position = Vector2(1350, 612)

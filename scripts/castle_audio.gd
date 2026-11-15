@@ -4,7 +4,8 @@ const DUNGEON := preload("res://assets/game/audio/dungeon.ogg")
 const LANDING := preload("res://assets/game/audio/landing.wav")
 const ARMOR_HIT := preload("res://assets/game/audio/armor_hit.ogg")
 const BODY_HIT := preload("res://assets/game/audio/body_hit.ogg")
-const WEAPON_READY := preload("res://assets/game/audio/weapon_ready.ogg")
+const HUNTRESS_HURT := preload("res://assets/game/audio/huntress_hurt.wav")
+const HUNTRESS_DEFEAT := preload("res://assets/game/audio/huntress_defeat.wav")
 const STEPS := [
 	preload("res://assets/game/audio/step_1.ogg"),
 	preload("res://assets/game/audio/step_2.ogg"),
@@ -23,7 +24,7 @@ func _ready() -> void:
 	var loop := DUNGEON.duplicate() as AudioStreamOggVorbis
 	loop.loop = true
 	ambience.stream = loop
-	ambience.volume_db = -25.0
+	ambience.volume_db = -29.0
 	add_child(ambience)
 	ambience.play()
 	for _index in range(VOICE_COUNT):
@@ -41,6 +42,5 @@ func play_at(at: Vector2, stream: AudioStream, volume_db: float) -> void:
 	sound.stop()
 	sound.stream = stream
 	sound.volume_db = volume_db
-	sound.pitch_scale = randf_range(0.94, 1.06)
 	sound.global_position = at
 	sound.play()

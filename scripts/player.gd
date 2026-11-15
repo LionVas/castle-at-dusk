@@ -7,6 +7,7 @@ const ACCELERATION := 2400.0
 const JUMP_SPEED := 452.0
 const GRAVITY := 1320.0
 const JUMP_GRACE := 0.10
+const STEP_STRIDE := 56.0
 const MAX_HEALTH := 100
 const ATTACK_DAMAGE := 25
 const ATTACK_FPS := 13.0
@@ -60,13 +61,13 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if was_grounded and is_on_floor() and absf(velocity.x) > 40.0:
 		_step_distance += absf(get_position_delta().x)
-		if _step_distance >= 42.0:
+		if _step_distance >= STEP_STRIDE:
 			_step_distance = 0.0
-			_audio.play_at(global_position, Sound.STEPS.pick_random(), -17.0)
+			_audio.play_at(global_position, Sound.STEPS.pick_random(), -23.0)
 	else:
 		_step_distance = 0.0
 	if not was_grounded and is_on_floor() and fall_speed >= 150.0:
-		_audio.play_at(global_position, Sound.LANDING, -18.0)
+		_audio.play_at(global_position, Sound.LANDING, -23.0)
 
 	if _attack_time < 0.0:
 		if axis != 0.0:
@@ -75,7 +76,6 @@ func _physics_process(delta: float) -> void:
 			_attack_time = 0.0
 			_attack_hits.clear()
 			strike.position.x = _facing * ATTACK_REACH
-			_audio.play_at(global_position, Sound.WEAPON_READY, -22.0)
 	if _attack_time >= 0.0:
 		var frame_index := floori(_attack_time * ATTACK_FPS)
 		if frame_index < FRAMES["attack"].size():
@@ -93,7 +93,7 @@ func take_damage(amount: int) -> void:
 	var remaining := maxi(0, health - maxi(0, amount))
 	if remaining != health:
 		health = remaining
-		_audio.play_at(global_position, Sound.BODY_HIT, -12.0)
+		_audio.play_at(global_position, Sound.BODY_HIT, -18.0)
 		health_changed.emit(health, MAX_HEALTH)
 		if health == 0:
 			defeated.emit()
