@@ -1,6 +1,15 @@
 @tool
 extends Node2D
 
+const CASTLE_PROPS := preload("res://assets/game/castle/gothic_props.png")
+const SOURCE_CENTER := Vector2(142, 103)
+const IRONWORK := [
+	Vector2(137, 90), Vector2(147, 90), Vector2(148, 94), Vector2(147, 99),
+	Vector2(148, 107), Vector2(150, 109), Vector2(145, 113), Vector2(144, 115),
+	Vector2(140, 115), Vector2(139, 112), Vector2(135, 109), Vector2(137, 105),
+	Vector2(138, 98), Vector2(136, 95),
+]
+
 @onready var light: PointLight2D = $Light
 @onready var _steady_energy := light.energy
 @onready var _flame_position := light.position
@@ -8,9 +17,14 @@ extends Node2D
 
 var _time := 0.0
 var _flicker := 0.0
+var _outline := PackedVector2Array()
+var _uv := PackedVector2Array()
 
 
 func _ready() -> void:
+	for point: Vector2 in IRONWORK:
+		_outline.append((point - SOURCE_CENTER) * 1.6)
+		_uv.append(point / CASTLE_PROPS.get_size())
 	set_process(not Engine.is_editor_hint())
 
 
@@ -24,18 +38,6 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# Iron plate, glass and a flame. The PointLight2D supplies the light outside the fixture.
-	draw_rect(Rect2(-4, 5, 8, 13), Color("#22252b"))
-	draw_rect(Rect2(-11, -9, 22, 19), Color("#25272b"))
-	draw_rect(Rect2(-8, -7, 16, 14), Color("#743a25"))
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-5, 6), Vector2(-5, 0), Vector2(-2, -2), Vector2(roundf(_flicker * 2.0), -7.0),
-		Vector2(4, -2), Vector2(5, 4), Vector2(3, 6),
-	]), Color("#ffb04e"))
-	draw_rect(Rect2(-2, -1, 4, 7), Color("#fff3bf"))
-	draw_rect(Rect2(-1, -7, 2, 15), Color(0.24, 0.14, 0.12, 0.48))
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-12, -9), Vector2(-7, -13), Vector2(7, -13), Vector2(12, -9),
-	]), Color("#64574e"))
-	draw_rect(Rect2(-11, 8, 22, 3), Color("#6e5546"))
-	draw_rect(Rect2(-2, -18, 4, 5), Color("#63574f"))
+	# Cut just the fixture out of the atlas. The live lamp lights the wall around it.
+	var flame := 1.28 + 0.12 * _flicker
+	draw_polygon(_outline, PackedColorArray([Color(flame, flame, flame, 1.0)]), _uv, CASTLE_PROPS)

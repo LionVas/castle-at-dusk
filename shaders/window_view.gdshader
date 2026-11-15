@@ -4,6 +4,9 @@ render_mode unshaded;
 uniform sampler2D cloud_art : filter_nearest, repeat_enable;
 uniform sampler2D hill_art : filter_nearest, repeat_enable;
 uniform sampler2D wood_art : filter_nearest, repeat_enable;
+uniform sampler2D window_art : filter_nearest, repeat_disable;
+uniform vec4 glass_rect;
+uniform float ironwork = 0.75;
 uniform float night : hint_range(0.0, 1.0);
 uniform float opening_ratio = 0.5;
 uniform float view_shift = 0.0;
@@ -17,14 +20,19 @@ vec3 exterior_layer(vec3 under, vec4 art, vec3 day_tint, float alpha) {
 
 void fragment() {
 	vec2 p = UV;
-	float round_top = min(0.46, opening_ratio * 0.72);
-	float upper_arch = abs(p.x - 0.5) / 0.5 + (round_top - p.y) / round_top;
-	if (p.y < round_top && upper_arch > 1.0 + 0.36 * sin(abs(p.x - 0.5) * 6.283)) {
+	vec2 texel = floor(p * glass_rect.zw);
+	vec2 atlas_coords = (glass_rect.xy + texel + 0.5) / vec2(textureSize(window_art, 0));
+	float glass = step(0.85, texture(window_art, atlas_coords).r);
+	// Keep the original sash silhouette in the pointed crown and rectangular lower panes.
+	vec2 crown = (texel - vec2(27.5, 32.0)) / vec2(24.5, 31.4);
+	bool opening = texel.y < 32.0 ? dot(crown, crown) <= 1.0
+		: abs(texel.x - 27.5) < (texel.y < 66.0 ? 25.5 : 26.5);
+	if (!opening && glass == 0.0) {
 		discard;
 	}
 
-	vec3 sky_top = mix(vec3(0.32, 0.56, 0.71), vec3(0.07, 0.10, 0.25), night);
-	vec3 sky_low = mix(vec3(0.86, 0.74, 0.61), vec3(0.19, 0.24, 0.39), night);
+	vec3 sky_top = mix(vec3(0.44, 0.64, 0.66), vec3(0.08, 0.13, 0.25), night);
+	vec3 sky_low = mix(vec3(0.82, 0.80, 0.66), vec3(0.22, 0.29, 0.41), night);
 	vec3 out_color = mix(sky_top, sky_low, p.y);
 	vec2 pixels = floor(p * vec2(75.0, 130.0)) / vec2(75.0, 130.0);
 
@@ -62,5 +70,6 @@ void fragment() {
 		out_color = mix(out_color, mix(vec3(0.39, 0.34, 0.44), vec3(0.15, 0.16, 0.29), night), step(min(spire, far_roof), p.y));
 		out_color = mix(out_color, mix(vec3(0.26, 0.27, 0.35), vec3(0.08, 0.12, 0.21), night), step(near_roof, p.y));
 	}
-	COLOR = vec4(out_color, 1.0);
+	vec3 tint = mix(vec3(0.78, 0.95, 0.84), vec3(0.66, 0.81, 1.0), night);
+	COLOR = vec4(out_color * tint * (1.0 - ironwork * (1.0 - glass)), 1.0);
 }

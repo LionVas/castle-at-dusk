@@ -113,11 +113,12 @@ func _check_windows(level: Node, clock: Node) -> bool:
 	if not _check(glow != null and sky != null, "Window projects light and shows an exterior"):
 		return false
 	var initial := float(clock.get("target_night"))
+	var initial_energy := glow.energy
 	await _key(KEY_T)
 	await _frames(128)
 	var night := float(clock.get("night"))
 	var blend: float = sky.material.get_shader_parameter("night")
-	var correct_energy := glow.energy < 0.4 if night == 1.0 else glow.energy > 1.0
+	var correct_energy := glow.energy < initial_energy if night == 1.0 else glow.energy > initial_energy
 	return _check(night == 1.0 - initial and is_equal_approx(blend, night) and correct_energy,
 		"The exterior and the light on the floor change together")
 

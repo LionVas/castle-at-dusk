@@ -6,7 +6,7 @@ const TILES := preload("res://assets/game/castle/old_castle_tiles.png")
 const MASK := preload("res://shaders/prop_alpha.gdshader")
 const WALL_LANTERN := preload("res://scenes/props/wall_lantern.tscn")
 
-@export_enum("Фонарь", "Колонна", "Дверь", "Горгулья", "Люстра", "Знамя", "Трон", "Решётка") var kind: int
+@export_enum("Фонарь", "Колонна", "Дверь", "Горгулья", "Люстра", "Знамя", "Трон", "Решётка", "Обломки", "Лестница в глубине") var kind: int
 @export var accent := Color("#623443")
 
 
@@ -21,22 +21,13 @@ func _ready() -> void:
 func _draw() -> void:
 	match kind:
 		1:
-			draw_texture_rect_region(GOTHIC, Rect2(-16, -130, 32, 132), Rect2(20, 42, 26, 100), Color(1.26, 1.18, 1.18))
+			draw_texture_rect_region(GOTHIC, Rect2(-15, -134, 30, 134), Rect2(20, 42, 24, 100), Color(1.7, 1.65, 1.61))
 		2:
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(-39, 0), Vector2(-39, -86), Vector2(-24, -111), Vector2(0, -123),
-				Vector2(24, -111), Vector2(39, -86), Vector2(39, 0),
-			]), Color("#0b131d"))
-			draw_polyline(PackedVector2Array([
-				Vector2(-38, 0), Vector2(-38, -86), Vector2(-24, -109), Vector2(0, -122),
-				Vector2(24, -109), Vector2(38, -86), Vector2(38, 0),
-			]), Color("#657071"), 5)
-			draw_texture_rect_region(TILES, Rect2(-31, -86, 62, 86), Rect2(656, 48, 48, 64), Color(1.45, 1.30, 1.20))
-			draw_circle(Vector2(17, -33), 3, Color("#d7ae62"))
+			draw_texture_rect_region(TILES, Rect2(-32, -92, 64, 92), Rect2(656, 48, 48, 64), Color(1.85, 1.68, 1.43))
 		3:
-			draw_texture_rect_region(GOTHIC, Rect2(-62, -105, 124, 105), Rect2(288, 62, 80, 77), Color(1.3, 1.3, 1.34))
+			draw_texture_rect_region(GOTHIC, Rect2(-44, -102, 88, 102), Rect2(302, 62, 55, 77), Color(1.7, 1.65, 1.62))
 		4:
-			draw_texture_rect_region(GOTHIC, Rect2(-45, 0, 90, 85), Rect2(54, 0, 61, 59), Color(1.25, 1.17, 1.10))
+			draw_texture_rect_region(GOTHIC, Rect2(-38, 0, 76, 80), Rect2(54, 0, 61, 59), Color(1.6, 1.51, 1.29))
 		5:
 			draw_rect(Rect2(-35, 0, 70, 4), Color("#8e755b"))
 			draw_colored_polygon(PackedVector2Array([
@@ -51,21 +42,31 @@ func _draw() -> void:
 		6:
 			_throne()
 		7:
-			draw_texture_rect_region(GOTHIC, Rect2(-30, -80, 60, 80), Rect2(304, 219, 48, 57), Color(1.23, 1.15, 1.12))
+			draw_texture_rect_region(GOTHIC, Rect2(-30, -80, 60, 80), Rect2(304, 219, 48, 57), Color(1.61, 1.53, 1.48))
+		8:
+			draw_texture_rect_region(GOTHIC, Rect2(-63, -58, 126, 58), Rect2(16, 213, 144, 62), Color(1.43, 1.42, 1.36))
+		9:
+			draw_texture_rect_region(GOTHIC, Rect2(-54, -83, 108, 83), Rect2(23, 76, 94, 70), Color(1.5, 1.42, 1.22))
 
 
 func _throne() -> void:
-	var silhouette := PackedVector2Array([
-		Vector2(-44, -125), Vector2(-30, -106), Vector2(0, -132), Vector2(30, -106),
-		Vector2(44, -125), Vector2(43, -10), Vector2(-43, -10),
+	var crown := PackedVector2Array([
+		Vector2(-36, -106), Vector2(-27, -106), Vector2(-27, -112), Vector2(-13, -112),
+		Vector2(-13, -118), Vector2(-5, -118), Vector2(-5, -124), Vector2(5, -124),
+		Vector2(5, -118), Vector2(13, -118), Vector2(13, -112), Vector2(27, -112),
+		Vector2(27, -106), Vector2(36, -106), Vector2(36, -24), Vector2(-36, -24),
 	])
-	draw_colored_polygon(silhouette, Color("#9b784b"))
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-34, -98), Vector2(0, -116), Vector2(34, -98),
-		Vector2(30, -30), Vector2(-30, -30),
-	]), Color("#723246"))
-	draw_line(Vector2(0, -103), Vector2(0, -34), Color("#913f52"), 3)
-	draw_rect(Rect2(-50, -40, 100, 9), Color("#b18b51"))
-	draw_rect(Rect2(-51, -31, 102, 13), Color("#5c2638"))
-	draw_rect(Rect2(-49, -18, 12, 18), Color("#8f6e45"))
-	draw_rect(Rect2(37, -18, 12, 18), Color("#8f6e45"))
+	draw_colored_polygon(crown, Color("#705536"))
+	draw_rect(Rect2(-29, -102, 58, 67), Color("#351b25"))
+	for row in range(4):
+		for column in range(3):
+			var i := Rect2(-23 + column * 15 + (row % 2) * 5, -95 + row * 13, 9, 7)
+			draw_rect(i, Color("#562835"))
+			draw_rect(Rect2(i.position + Vector2(2, 0), Vector2(5, 1)), Color("#81414a"))
+	draw_rect(Rect2(-44, -39, 88, 10), Color("#69482d"))
+	draw_rect(Rect2(-44, -40, 88, 2), Color("#b58a46"))
+	draw_rect(Rect2(-37, -33, 74, 8), Color("#632839"))
+	draw_texture_rect_region(TILES, Rect2(-49, -22, 98, 22), Rect2(320, 152, 32, 24), Color(1.18, 0.89, 0.63))
+	for x in [-39, 34]:
+		draw_rect(Rect2(x, -107, 5, 68), Color("#a67b3e"))
+		draw_rect(Rect2(x - 1, -112, 7, 5), Color("#bf9a5f"))

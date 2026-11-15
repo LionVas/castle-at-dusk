@@ -5,7 +5,12 @@ const SHADER := preload("res://shaders/window_view.gdshader")
 const CLOUDS := preload("res://assets/game/castle/clouds.png")
 const MOUNTAINS := preload("res://assets/game/castle/mountains.png")
 const FOREST := preload("res://assets/game/castle/forest.png")
-const DAY_LIGHT := Color("#ffdbac")
+const CASTLE := preload("res://assets/game/castle/old_castle_props.png")
+const FRAME_SHADER := preload("res://shaders/prop_alpha.gdshader")
+const WINDOW_BAY := Rect2(735, 41, 150, 179)
+const GLASS := Rect2(782, 69, 56, 144)
+const SILL := Vector2(810, 218)
+const DAY_LIGHT := Color("#ddd8b4")
 const NIGHT_LIGHT := Color("#8baafa")
 
 @export var opening := Vector2(102, 174)
@@ -17,7 +22,7 @@ const NIGHT_LIGHT := Color("#8baafa")
 @export var bars := true
 
 var _sky := ColorRect.new()
-var _trim := Node2D.new()
+var _frame := Node2D.new()
 var _lamp := PointLight2D.new()
 
 
@@ -27,18 +32,27 @@ func _ready() -> void:
 	shader_material.set_shader_parameter("view_kind", view_kind)
 	shader_material.set_shader_parameter("view_shift", view_shift)
 	shader_material.set_shader_parameter("show_moon", show_moon)
-	shader_material.set_shader_parameter("opening_ratio", opening.x / opening.y)
 	shader_material.set_shader_parameter("cloud_art", CLOUDS)
 	shader_material.set_shader_parameter("hill_art", MOUNTAINS)
 	shader_material.set_shader_parameter("wood_art", FOREST)
-	_sky.position = Vector2(-opening.x * 0.5, -opening.y)
-	_sky.size = opening
+	shader_material.set_shader_parameter("window_art", CASTLE)
+	shader_material.set_shader_parameter("glass_rect", Vector4(GLASS.position.x, GLASS.position.y, GLASS.size.x, GLASS.size.y))
+	shader_material.set_shader_parameter("ironwork", 0.82 if bars else 0.24)
+	var glass := _bay_rect(GLASS)
+	shader_material.set_shader_parameter("opening_ratio", glass.size.x / glass.size.y)
+	_sky.position = glass.position
+	_sky.size = glass.size
 	_sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sky.material = shader_material
 	add_child(_sky)
 
-	_trim.draw.connect(_draw_trim)
-	add_child(_trim)
+	var frame_material := ShaderMaterial.new()
+	frame_material.shader = FRAME_SHADER
+	frame_material.set_shader_parameter("cut_glass", true)
+	frame_material.set_shader_parameter("glass_rect", Vector4(GLASS.position.x, GLASS.position.y, GLASS.size.x, GLASS.size.y))
+	_frame.material = frame_material
+	_frame.draw.connect(_draw_frame)
+	add_child(_frame)
 
 	var gradient := Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.47, 1.0])
@@ -64,34 +78,14 @@ func _ready() -> void:
 func set_night(night: float) -> void:
 	(_sky.material as ShaderMaterial).set_shader_parameter("night", night)
 	_lamp.color = DAY_LIGHT.lerp(NIGHT_LIGHT, night)
-	_lamp.energy = lerpf(1.28, 0.27, night)
+	_lamp.energy = lerpf(0.96, 0.24, night)
 
 
-func _draw() -> void:
-	var rim := _arch()
-	draw_polyline(rim, Color("#111a23"), 27)
-	draw_polyline(rim, Color("#4c5a5f"), 20)
-	draw_polyline(rim, Color("#687575"), 9)
+func _draw_frame() -> void:
+	_frame.draw_texture_rect_region(CASTLE, _bay_rect(WINDOW_BAY), WINDOW_BAY, Color(1.43, 1.45, 1.42))
 
 
-func _draw_trim() -> void:
-	_trim.draw_polyline(_arch(), Color("#212c35"), 4)
-	_trim.draw_rect(Rect2(-opening.x * 0.5 - 13, -4, opening.x + 26, 8), Color("#717974"))
-	_trim.draw_rect(Rect2(-opening.x * 0.5 - 9, 4, opening.x + 18, 4), Color("#353f47"))
-	if bars:
-		_trim.draw_line(Vector2(0, -opening.y + 5), Vector2(0, -3), Color("#354951"), 3)
-		_trim.draw_line(Vector2(-opening.x * 0.5, -opening.y * 0.38), Vector2(opening.x * 0.5, -opening.y * 0.38), Color("#354951"), 3)
-
-
-func _arch() -> PackedVector2Array:
-	var half := opening.x * 0.5
-	var top := -opening.y
-	var depth := minf(opening.y * 0.46, opening.x * 0.72)
-	var shape := PackedVector2Array([Vector2(-half, 0)])
-	for i in range(17):
-		var x := float(i) / 16.0
-		var edge := absf(x - 0.5)
-		var y := clampf(edge * 2.0 - 0.36 * sin(edge * TAU), 0.0, 1.0)
-		shape.append(Vector2(lerpf(-half, half, x), top + y * depth))
-	shape.append(Vector2(half, 0))
-	return shape
+func _bay_rect(region: Rect2) -> Rect2:
+	var fit := opening / Vector2(132.0, 176.0)
+	# Frame and glass share this transform so their source pixels line up.
+	return Rect2((region.position - SILL) * fit, region.size * fit)
