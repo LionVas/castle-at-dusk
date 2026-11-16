@@ -14,6 +14,7 @@ var finished := false
 var _changing_scene := false
 var _entry_health := Player.MAX_HEALTH
 var _entry_feed_cooldown := 0.0
+var _show_daylight_hint := false
 
 @onready var player: Player = $Vampire
 @onready var exit_area: Area2D = $Exit
@@ -37,6 +38,8 @@ func _ready() -> void:
 		_update_daylight(CastleClock.night)
 	$HUD.update_health(player.health, player.max_health)
 	exit_area.body_entered.connect(_reach_exit)
+	if _show_daylight_hint:
+		$HUD/Pause.show_daylight_hint(Player.DAY_MAX_HEALTH, Player.DAY_FEED_HEAL)
 
 
 func _update_daylight(night: float) -> void:
@@ -99,6 +102,7 @@ func _advance_to(path: String) -> Error:
 		return ERR_CANT_CREATE
 	level.set("_entry_health", player.health)
 	level.set("_entry_feed_cooldown", player.feed_cooldown_remaining)
+	level.set("_show_daylight_hint", chapter == 1 and level.get("chapter") == 2)
 	var result := get_tree().change_scene_to_node(level)
 	if result != OK:
 		level.free()

@@ -221,30 +221,59 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.03, 0.035, 0.06, 0.68)
 
-[node name="Card" type="PanelContainer" parent="Pause/Shade"]
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -101.0
-offset_top = -37.0
-offset_right = 101.0
-offset_bottom = 37.0
+[node name="Center" type="CenterContainer" parent="Pause/Shade"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Card" type="PanelContainer" parent="Pause/Shade/Center"]
+custom_minimum_size = Vector2(202, 74)
+layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBox_panel")
 
-[node name="Copy" type="VBoxContainer" parent="Pause/Shade/Card"]
+[node name="Copy" type="VBoxContainer" parent="Pause/Shade/Center/Card"]
 layout_mode = 2
 alignment = 1
 
-[node name="Title" type="Label" parent="Pause/Shade/Card/Copy"]
+[node name="Title" type="Label" parent="Pause/Shade/Center/Card/Copy"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.99, 0.90, 0.75, 1)
 theme_override_font_sizes/font_size = 22
 text = "Пауза"
 horizontal_alignment = 1
 
-[node name="Resume" type="Label" parent="Pause/Shade/Card/Copy"]
+[node name="Resume" type="Label" parent="Pause/Shade/Center/Card/Copy"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "Esc — продолжить"
 horizontal_alignment = 1
+
+[node name="Daylight" type="VBoxContainer" parent="Pause/Shade/Center/Card"]
+visible = false
+custom_minimum_size = Vector2(306, 0)
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="Title" type="Label" parent="Pause/Shade/Center/Card/Daylight"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.90, 0.75, 1)
+theme_override_font_sizes/font_size = 20
+text = "Дневной свет"
+horizontal_alignment = 1
+
+[node name="Body" type="Label" parent="Pause/Shade/Center/Card/Daylight"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.89, 0.84, 0.81, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+horizontal_alignment = 1
+
+[node name="Continue" type="Button" parent="Pause/Shade/Center/Card/Daylight"]
+custom_minimum_size = Vector2(122, 28)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 13
+text = "Продолжить"
+
+[connection signal="pressed" from="Pause/Shade/Center/Card/Daylight/Continue" to="Pause" method="_resume"]

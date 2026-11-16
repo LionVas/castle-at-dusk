@@ -53,6 +53,14 @@ func _run() -> void:
 		_clear_route(level)
 		if not _check(level.get("chapter") == chapter, "Open chapter %d in sequence" % chapter):
 			return
+		if chapter == 2:
+			var hint: Control = level.get_node("HUD/Pause/Shade/Center/Card/Daylight")
+			if not _check(paused and hint.is_visible_in_tree(), "The daylight hint pauses the first floor after the basement"):
+				return
+			await _key(KEY_ENTER)
+			await _frames(2)
+			if not _check(not paused and not hint.is_visible_in_tree(), "Enter closes the daylight hint and resumes play"):
+				return
 		if not await _check_lanterns(level):
 			return
 		if chapter > 1 and not await _check_windows(level, clock):
