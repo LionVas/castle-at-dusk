@@ -1,0 +1,395 @@
+[gd_scene load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://scripts/castle_level.gd" id="1_level"]
+[ext_resource type="Script" path="res://scripts/castle_backdrop.gd" id="2_backdrop"]
+[ext_resource type="Script" path="res://scripts/stone_floor.gd" id="3_stone"]
+[ext_resource type="Script" path="res://scripts/castle_prop.gd" id="4_prop"]
+[ext_resource type="Script" path="res://scripts/castle_window.gd" id="5_window"]
+[ext_resource type="PackedScene" path="res://scenes/player/vampire.tscn" id="6_player"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_lantern.tscn" id="8_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/huntress.tscn" id="9_huntress"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/terrible_knight.tscn" id="10_knight"]
+
+[sub_resource type="RectangleShape2D" id="Ground_WestGate"]
+size = Vector2(344, 94)
+
+[sub_resource type="RectangleShape2D" id="Ground_WestWatch"]
+size = Vector2(240, 64)
+
+[sub_resource type="RectangleShape2D" id="Ground_SplitLanding"]
+size = Vector2(200, 64)
+
+[sub_resource type="RectangleShape2D" id="Ground_HighBridge"]
+size = Vector2(193, 42)
+
+[sub_resource type="RectangleShape2D" id="Ground_SecondPier"]
+size = Vector2(160, 42)
+
+[sub_resource type="RectangleShape2D" id="Ground_GutterWalk"]
+size = Vector2(418, 68)
+
+[sub_resource type="RectangleShape2D" id="Ground_GutterLanding"]
+size = Vector2(30, 56)
+
+[sub_resource type="RectangleShape2D" id="Ground_EastWatch"]
+size = Vector2(254, 52)
+
+[sub_resource type="RectangleShape2D" id="Ground_Rampart"]
+size = Vector2(195, 65)
+
+[sub_resource type="RectangleShape2D" id="Ground_ThroneWalk"]
+size = Vector2(265, 86)
+
+[sub_resource type="RectangleShape2D" id="ExitShape"]
+size = Vector2(54, 76)
+
+[node name="OuterWalk" type="Node2D"]
+script = ExtResource("1_level")
+chapter = 4
+level_title = "Кровельный обход"
+objective = "Пересеките мост над водостоком и найдите дверь в тронный зал."
+world_size = Vector2i(2540, 760)
+next_level = "res://scenes/levels/05_throne_room.tscn"
+has_windows = true
+
+[node name="Ambient" type="CanvasModulate" parent="."]
+color = Color(0.76, 0.79, 0.87, 1)
+
+[node name="Backdrop" type="Node2D" parent="."]
+z_index = -3
+script = ExtResource("2_backdrop")
+room_size = Vector2(2540, 760)
+wall_color = Color(0.072, 0.076, 0.105, 1)
+masonry_patches = Array[Rect2]([Rect2(9, 381, 148, 96), Rect2(238, 390, 190, 101), Rect2(489, 452, 141, 78), Rect2(846, 482, 170, 100), Rect2(1022, 540, 177, 108), Rect2(1258, 606, 242, 80), Rect2(1598, 476, 191, 75), Rect2(1824, 442, 154, 94), Rect2(2201, 368, 123, 86), Rect2(2381, 398, 140, 68)])
+
+[node name="Windows" type="Node2D" parent="."]
+z_index = -2
+
+[node name="GateWindow" type="Node2D" parent="Windows"]
+position = Vector2(181, 379)
+script = ExtResource("5_window")
+opening = Vector2(126, 222)
+view_kind = 2
+view_shift = 0.1
+light_offset = Vector2(0, 52)
+light_size = Vector2(286, 250)
+
+[node name="WatchWindow" type="Node2D" parent="Windows"]
+position = Vector2(590, 421)
+script = ExtResource("5_window")
+opening = Vector2(108, 207)
+view_kind = 2
+view_shift = 0.42
+light_offset = Vector2(0, 52)
+light_size = Vector2(268, 235)
+
+[node name="SplitWindow" type="Node2D" parent="Windows"]
+position = Vector2(901, 449)
+script = ExtResource("5_window")
+opening = Vector2(102, 218)
+view_kind = 2
+view_shift = 0.69
+light_offset = Vector2(0, 52)
+light_size = Vector2(262, 246)
+
+[node name="BridgeWindow" type="Node2D" parent="Windows"]
+position = Vector2(1173, 398)
+script = ExtResource("5_window")
+opening = Vector2(144, 234)
+view_kind = 3
+view_shift = 0.2
+show_moon = true
+light_offset = Vector2(0, 52)
+light_size = Vector2(304, 262)
+bars = false
+
+[node name="PierWindow" type="Node2D" parent="Windows"]
+position = Vector2(1436, 419)
+script = ExtResource("5_window")
+opening = Vector2(108, 219)
+view_kind = 2
+view_shift = 0.82
+light_offset = Vector2(0, 52)
+light_size = Vector2(268, 247)
+
+[node name="EastWindow" type="Node2D" parent="Windows"]
+position = Vector2(1726, 431)
+script = ExtResource("5_window")
+opening = Vector2(111, 221)
+view_kind = 2
+view_shift = 0.53
+light_offset = Vector2(0, 52)
+light_size = Vector2(271, 249)
+
+[node name="RampartWindow" type="Node2D" parent="Windows"]
+position = Vector2(2103, 354)
+script = ExtResource("5_window")
+opening = Vector2(116, 232)
+view_kind = 3
+view_shift = 0.48
+show_moon = true
+light_offset = Vector2(0, 52)
+light_size = Vector2(276, 260)
+bars = false
+
+[node name="ThroneWindow" type="Node2D" parent="Windows"]
+position = Vector2(2369, 334)
+script = ExtResource("5_window")
+opening = Vector2(126, 204)
+view_kind = 3
+view_shift = 0.73
+light_offset = Vector2(0, 52)
+light_size = Vector2(286, 232)
+bars = false
+
+[node name="Decor" type="Node2D" parent="."]
+z_index = -1
+
+[node name="Entrance" type="Node2D" parent="Decor"]
+position = Vector2(42, 486)
+script = ExtResource("4_prop")
+kind = 2
+
+[node name="GateColumn" type="Node2D" parent="Decor"]
+position = Vector2(306, 483)
+script = ExtResource("4_prop")
+kind = 1
+
+[node name="WatchFlag" type="Node2D" parent="Decor"]
+position = Vector2(708, 365)
+script = ExtResource("4_prop")
+kind = 5
+accent = Color(0.28, 0.22, 0.36, 1)
+
+[node name="BrokenStone" type="Node2D" parent="Decor"]
+position = Vector2(499, 542)
+script = ExtResource("4_prop")
+kind = 8
+
+[node name="SplitColumn" type="Node2D" parent="Decor"]
+position = Vector2(825, 563)
+script = ExtResource("4_prop")
+kind = 1
+
+[node name="GutterGrate" type="Node2D" parent="Decor"]
+position = Vector2(1252, 682)
+script = ExtResource("4_prop")
+kind = 7
+
+[node name="GutterRubble" type="Node2D" parent="Decor"]
+position = Vector2(1090, 684)
+script = ExtResource("4_prop")
+kind = 8
+
+[node name="EastFlag" type="Node2D" parent="Decor"]
+position = Vector2(1574, 355)
+script = ExtResource("4_prop")
+kind = 5
+accent = Color(0.28, 0.22, 0.36, 1)
+
+[node name="EastColumn" type="Node2D" parent="Decor"]
+position = Vector2(1818, 560)
+script = ExtResource("4_prop")
+kind = 1
+
+[node name="RampartGargoyle" type="Node2D" parent="Decor"]
+position = Vector2(1973, 498)
+script = ExtResource("4_prop")
+kind = 3
+
+[node name="Door" type="Node2D" parent="Decor"]
+position = Vector2(2475, 466)
+script = ExtResource("4_prop")
+kind = 2
+
+[node name="GateLantern" parent="Decor" instance=ExtResource("8_lantern")]
+position = Vector2(106, 423)
+
+[node name="WestWatchLantern" parent="Decor" instance=ExtResource("8_lantern")]
+position = Vector2(549, 481)
+
+[node name="SplitLantern" parent="Decor" instance=ExtResource("8_lantern")]
+position = Vector2(960, 491)
+
+[node name="BridgeLantern" parent="Decor" instance=ExtResource("8_lantern")]
+position = Vector2(1105, 450)
+
+[node name="GutterLantern" parent="Decor" instance=ExtResource("8_lantern")]
+position = Vector2(1151, 641)
+
+[node name="ReturnLantern" parent="Decor" instance=ExtResource("8_lantern")]
+position = Vector2(1484, 616)
+
+[node name="EastWatchLantern" parent="Decor" instance=ExtResource("8_lantern")]
+position = Vector2(1622, 484)
+
+[node name="RampartLantern" parent="Decor" instance=ExtResource("8_lantern")]
+position = Vector2(2019, 416)
+
+[node name="DoorLantern" parent="Decor" instance=ExtResource("8_lantern")]
+position = Vector2(2420, 396)
+
+[node name="Terrain" type="Node2D" parent="."]
+z_index = 1
+
+[node name="WestGate" type="StaticBody2D" parent="Terrain"]
+position = Vector2(0, 486)
+script = ExtResource("3_stone")
+size = Vector2(344, 94)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/WestGate"]
+position = Vector2(172, 47)
+shape = SubResource("Ground_WestGate")
+
+[node name="RoofDescent" type="StaticBody2D" parent="Terrain"]
+position = Vector2(344, 486)
+script = ExtResource("3_stone")
+size = Vector2(144, 70)
+rise = -56.0
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/RoofDescent"]
+polygon = PackedVector2Array(0, 0, 144, 56, 144, 126, 0, 126)
+
+[node name="WestWatch" type="StaticBody2D" parent="Terrain"]
+position = Vector2(488, 542)
+script = ExtResource("3_stone")
+size = Vector2(240, 64)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/WestWatch"]
+position = Vector2(120, 32)
+shape = SubResource("Ground_WestWatch")
+
+[node name="SplitLanding" type="StaticBody2D" parent="Terrain"]
+position = Vector2(812, 564)
+script = ExtResource("3_stone")
+size = Vector2(200, 64)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SplitLanding"]
+position = Vector2(100, 32)
+shape = SubResource("Ground_SplitLanding")
+
+[node name="HighBridge" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1077, 518)
+script = ExtResource("3_stone")
+size = Vector2(193, 42)
+gothic = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/HighBridge"]
+position = Vector2(96.5, 21)
+shape = SubResource("Ground_HighBridge")
+
+[node name="SecondPier" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1343, 540)
+script = ExtResource("3_stone")
+size = Vector2(160, 42)
+gothic = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SecondPier"]
+position = Vector2(80, 21)
+shape = SubResource("Ground_SecondPier")
+
+[node name="GutterWalk" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1032, 684)
+script = ExtResource("3_stone")
+size = Vector2(418, 68)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/GutterWalk"]
+position = Vector2(209, 34)
+shape = SubResource("Ground_GutterWalk")
+
+[node name="GutterStair" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1450, 684)
+script = ExtResource("3_stone")
+size = Vector2(92, 46)
+rise = 68.0
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/GutterStair"]
+polygon = PackedVector2Array(0, 0, 92, -68, 92, 46, 0, 46)
+
+[node name="GutterLanding" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1542, 616)
+script = ExtResource("3_stone")
+size = Vector2(30, 56)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/GutterLanding"]
+position = Vector2(15, 28)
+shape = SubResource("Ground_GutterLanding")
+
+[node name="EastWatch" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1586, 560)
+script = ExtResource("3_stone")
+size = Vector2(254, 52)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/EastWatch"]
+position = Vector2(127, 26)
+shape = SubResource("Ground_EastWatch")
+
+[node name="RampartStair" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1840, 560)
+script = ExtResource("3_stone")
+size = Vector2(160, 60)
+rise = 73.0
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/RampartStair"]
+polygon = PackedVector2Array(0, 0, 160, -73, 160, 60, 0, 60)
+
+[node name="Rampart" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2000, 487)
+script = ExtResource("3_stone")
+size = Vector2(195, 65)
+gothic = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/Rampart"]
+position = Vector2(97.5, 32.5)
+shape = SubResource("Ground_Rampart")
+
+[node name="ThroneWalk" type="StaticBody2D" parent="Terrain"]
+position = Vector2(2275, 466)
+script = ExtResource("3_stone")
+size = Vector2(265, 86)
+carpet = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ThroneWalk"]
+position = Vector2(132.5, 43)
+shape = SubResource("Ground_ThroneWalk")
+
+[node name="Vampire" parent="." instance=ExtResource("6_player")]
+position = Vector2(108, 486)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="WatchHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+position = Vector2(624, 542)
+patrol_radius = 62.0
+
+[node name="BridgeKnight" parent="Enemies" instance=ExtResource("10_knight")]
+position = Vector2(1173, 518)
+patrol_radius = 61.0
+
+[node name="GutterHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+position = Vector2(1288, 684)
+patrol_radius = 62.0
+
+[node name="EastWatchHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+position = Vector2(1735, 560)
+patrol_radius = 60.0
+
+[node name="RampartKnight" parent="Enemies" instance=ExtResource("10_knight")]
+position = Vector2(2097, 487)
+patrol_radius = 55.0
+
+[node name="ThroneWalkHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+position = Vector2(2370, 466)
+patrol_radius = 56.0
+
+[node name="Exit" type="Area2D" parent="."]
+position = Vector2(2475, 428)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Exit"]
+shape = SubResource("ExitShape")
+
+[node name="HUD" parent="." instance=ExtResource("7_hud")]

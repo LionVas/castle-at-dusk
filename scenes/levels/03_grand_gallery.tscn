@@ -1,18 +1,126 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene format=3 uid="uid://b1012suayvuhr"]
 
-[ext_resource type="Script" path="res://scripts/castle_level.gd" id="1_level"]
-[ext_resource type="Script" path="res://scripts/castle_backdrop.gd" id="2_backdrop"]
-[ext_resource type="Script" path="res://scripts/stone_floor.gd" id="3_stone"]
-[ext_resource type="Script" path="res://scripts/castle_prop.gd" id="4_prop"]
+[ext_resource type="Script" uid="uid://bftu10u8at0b2" path="res://scripts/castle_level.gd" id="1_level"]
+[ext_resource type="Shader" uid="uid://d30pjdmqkdf5" path="res://shaders/prop_alpha.gdshader" id="2_47pgc"]
+[ext_resource type="Script" uid="uid://k62v68eoypjd" path="res://scripts/castle_backdrop.gd" id="2_backdrop"]
+[ext_resource type="Script" uid="uid://cwvttov0nimyy" path="res://scripts/stone_floor.gd" id="3_stone"]
+[ext_resource type="Script" uid="uid://c7dynnlerf0l7" path="res://scripts/castle_prop.gd" id="4_prop"]
+[ext_resource type="Script" uid="uid://b24fe7rcxy4dv" path="res://scripts/castle_window.gd" id="5_window"]
 [ext_resource type="PackedScene" path="res://scenes/player/vampire.tscn" id="6_player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
 [ext_resource type="PackedScene" path="res://scenes/props/wall_lantern.tscn" id="8_lantern"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/huntress.tscn" id="9_huntress"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/terrible_knight.tscn" id="10_knight"]
-[ext_resource type="Script" path="res://scripts/castle_window.gd" id="5_window"]
 
-[sub_resource type="RectangleShape2D" id="ExitShape"]
-size = Vector2(54, 76)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4vjne"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_xyqa1"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_lpshu"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_unbsy"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0vf12"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_n2ohb"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_eo63r"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_t4f40"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_okcb0"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_uvqqh"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5qttc"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ewb3d"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_muvlf"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cvl6y"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gmr5g"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_l8oij"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jvlph"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_or32d"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ke8wj"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_22jlr"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_j77f3"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ypifp"]
+shader = ExtResource("2_47pgc")
+shader_parameter/cut_glass = false
+shader_parameter/glass_rect = Vector4(0, 0, 0, 0)
 
 [sub_resource type="RectangleShape2D" id="Ground_3050_144"]
 size = Vector2(3050, 144)
@@ -38,7 +146,10 @@ size = Vector2(140, 40)
 [sub_resource type="RectangleShape2D" id="Ground_220_78"]
 size = Vector2(220, 78)
 
-[node name="GrandGallery" type="Node2D"]
+[sub_resource type="RectangleShape2D" id="ExitShape"]
+size = Vector2(54, 76)
+
+[node name="GrandGallery" type="Node2D" unique_id=1475130132]
 script = ExtResource("1_level")
 chapter = 3
 level_title = "Парадная галерея"
@@ -47,20 +158,21 @@ world_size = Vector2i(3050, 720)
 next_level = "res://scenes/levels/04_upper_tower.tscn"
 has_windows = true
 
-[node name="Ambient" type="CanvasModulate" parent="."]
+[node name="Ambient" type="CanvasModulate" parent="." unique_id=1852212595]
 color = Color(0.76, 0.77, 0.86, 1)
 
-[node name="Backdrop" type="Node2D" parent="."]
+[node name="Backdrop" type="Node2D" parent="." unique_id=2125828432]
 z_index = -3
+material = SubResource("ShaderMaterial_4vjne")
 script = ExtResource("2_backdrop")
 room_size = Vector2(3050, 720)
 wall_color = Color(0.058, 0.078, 0.079, 1)
 masonry_patches = Array[Rect2]([Rect2(58, 511, 206, 71), Rect2(643, 511, 334, 73), Rect2(1138, 505, 263, 72), Rect2(1611, 492, 282, 84), Rect2(2137, 506, 219, 73), Rect2(2696, 513, 269, 65)])
 
-[node name="Windows" type="Node2D" parent="."]
+[node name="Windows" type="Node2D" parent="." unique_id=977474684]
 z_index = -2
 
-[node name="Window1" type="Node2D" parent="Windows"]
+[node name="Window1" type="Node2D" parent="Windows" unique_id=1482532340]
 position = Vector2(356, 443)
 script = ExtResource("5_window")
 opening = Vector2(120, 218)
@@ -68,19 +180,17 @@ view_kind = 1
 view_shift = 0.01
 light_offset = Vector2(0, 48)
 light_size = Vector2(294, 236)
-bars = true
 
-[node name="Window2" type="Node2D" parent="Windows"]
+[node name="Window2" type="Node2D" parent="Windows" unique_id=1697197782]
 position = Vector2(785, 345)
 script = ExtResource("5_window")
 opening = Vector2(111, 203)
 view_kind = 1
 view_shift = 0.16
 light_offset = Vector2(0, 48)
-light_size = Vector2(271.95000000000005, 236)
-bars = true
+light_size = Vector2(271.95, 236)
 
-[node name="Window3" type="Node2D" parent="Windows"]
+[node name="Window3" type="Node2D" parent="Windows" unique_id=1843220573]
 position = Vector2(933, 344)
 script = ExtResource("5_window")
 opening = Vector2(105, 197)
@@ -88,29 +198,26 @@ view_kind = 1
 view_shift = 0.41
 light_offset = Vector2(0, 48)
 light_size = Vector2(257.25, 236)
-bars = true
 
-[node name="Window4" type="Node2D" parent="Windows"]
+[node name="Window4" type="Node2D" parent="Windows" unique_id=1527312573]
 position = Vector2(1135, 327)
 script = ExtResource("5_window")
 opening = Vector2(117, 205)
 view_kind = 1
 view_shift = 0.51
 light_offset = Vector2(0, 48)
-light_size = Vector2(286.65000000000003, 236)
-bars = true
+light_size = Vector2(286.65, 236)
 
-[node name="Window5" type="Node2D" parent="Windows"]
+[node name="Window5" type="Node2D" parent="Windows" unique_id=1210306517]
 position = Vector2(1452, 325)
 script = ExtResource("5_window")
 opening = Vector2(112, 203)
 view_kind = 1
 view_shift = 0.34
 light_offset = Vector2(0, 48)
-light_size = Vector2(274.40000000000003, 236)
-bars = true
+light_size = Vector2(274.4, 236)
 
-[node name="Window6" type="Node2D" parent="Windows"]
+[node name="Window6" type="Node2D" parent="Windows" unique_id=119859939]
 position = Vector2(1553, 518)
 script = ExtResource("5_window")
 opening = Vector2(86, 108)
@@ -118,9 +225,8 @@ view_kind = 1
 view_shift = 0.63
 light_offset = Vector2(0, 48)
 light_size = Vector2(250, 236)
-bars = true
 
-[node name="Window7" type="Node2D" parent="Windows"]
+[node name="Window7" type="Node2D" parent="Windows" unique_id=894355549]
 position = Vector2(1770, 319)
 script = ExtResource("5_window")
 opening = Vector2(110, 205)
@@ -128,9 +234,8 @@ view_kind = 1
 view_shift = 0.44
 light_offset = Vector2(0, 48)
 light_size = Vector2(269.5, 236)
-bars = true
 
-[node name="Window8" type="Node2D" parent="Windows"]
+[node name="Window8" type="Node2D" parent="Windows" unique_id=1926300758]
 position = Vector2(1915, 319)
 script = ExtResource("5_window")
 opening = Vector2(118, 218)
@@ -138,9 +243,8 @@ view_kind = 1
 view_shift = 0.04
 light_offset = Vector2(0, 48)
 light_size = Vector2(289.1, 236)
-bars = true
 
-[node name="Window9" type="Node2D" parent="Windows"]
+[node name="Window9" type="Node2D" parent="Windows" unique_id=81382312]
 position = Vector2(2243, 228)
 script = ExtResource("5_window")
 opening = Vector2(97, 160)
@@ -150,7 +254,7 @@ light_offset = Vector2(0, 48)
 light_size = Vector2(250, 236)
 bars = false
 
-[node name="Window10" type="Node2D" parent="Windows"]
+[node name="Window10" type="Node2D" parent="Windows" unique_id=1720181706]
 position = Vector2(2416, 246)
 script = ExtResource("5_window")
 opening = Vector2(105, 193)
@@ -160,7 +264,7 @@ light_offset = Vector2(0, 48)
 light_size = Vector2(257, 236)
 bars = false
 
-[node name="Window11" type="Node2D" parent="Windows"]
+[node name="Window11" type="Node2D" parent="Windows" unique_id=998255265]
 position = Vector2(2580, 252)
 script = ExtResource("5_window")
 opening = Vector2(93, 202)
@@ -170,7 +274,7 @@ light_offset = Vector2(0, 48)
 light_size = Vector2(250, 236)
 bars = false
 
-[node name="Window12" type="Node2D" parent="Windows"]
+[node name="Window12" type="Node2D" parent="Windows" unique_id=1545928246]
 position = Vector2(2810, 233)
 script = ExtResource("5_window")
 opening = Vector2(103, 170)
@@ -180,7 +284,7 @@ light_offset = Vector2(0, 48)
 light_size = Vector2(252, 236)
 bars = false
 
-[node name="Window13" type="Node2D" parent="Windows"]
+[node name="Window13" type="Node2D" parent="Windows" unique_id=1813221987]
 position = Vector2(2340, 516)
 script = ExtResource("5_window")
 opening = Vector2(104, 131)
@@ -190,7 +294,7 @@ light_offset = Vector2(0, 48)
 light_size = Vector2(255, 236)
 bars = false
 
-[node name="Window14" type="Node2D" parent="Windows"]
+[node name="Window14" type="Node2D" parent="Windows" unique_id=1245863197]
 position = Vector2(2910, 530)
 script = ExtResource("5_window")
 opening = Vector2(108, 133)
@@ -200,286 +304,307 @@ light_offset = Vector2(0, 48)
 light_size = Vector2(265, 236)
 bars = false
 
-[node name="Decor" type="Node2D" parent="."]
+[node name="Decor" type="Node2D" parent="." unique_id=855732923]
 z_index = -1
 
-[node name="Entrance" type="Node2D" parent="Decor"]
+[node name="Entrance" type="Node2D" parent="Decor" unique_id=1032583471]
+material = SubResource("ShaderMaterial_xyqa1")
 position = Vector2(44, 576)
 script = ExtResource("4_prop")
 kind = 2
 
-[node name="VestibuleLantern" parent="Decor" instance=ExtResource("8_lantern")]
+[node name="VestibuleLantern" parent="Decor" unique_id=1892034334 instance=ExtResource("8_lantern")]
 position = Vector2(177, 516)
 
-[node name="HallBanner" type="Node2D" parent="Decor"]
+[node name="HallBanner" type="Node2D" parent="Decor" unique_id=911800958]
+material = SubResource("ShaderMaterial_lpshu")
 position = Vector2(240, 247)
 script = ExtResource("4_prop")
 kind = 5
 
-[node name="FirstChandelier" type="Node2D" parent="Decor"]
+[node name="FirstChandelier" type="Node2D" parent="Decor" unique_id=363422025]
+material = SubResource("ShaderMaterial_unbsy")
 position = Vector2(545, 166)
 script = ExtResource("4_prop")
 kind = 4
 
-[node name="FirstGargoyle" type="Node2D" parent="Decor"]
+[node name="FirstGargoyle" type="Node2D" parent="Decor" unique_id=2090077003]
+material = SubResource("ShaderMaterial_0vf12")
 position = Vector2(661, 408)
 script = ExtResource("4_prop")
 kind = 3
 
-[node name="ColumnA" type="Node2D" parent="Decor"]
+[node name="ColumnA" type="Node2D" parent="Decor" unique_id=1643998039]
+material = SubResource("ShaderMaterial_n2ohb")
 position = Vector2(820, 576)
 script = ExtResource("4_prop")
 kind = 1
 
-[node name="CentralBanner" type="Node2D" parent="Decor"]
+[node name="CentralBanner" type="Node2D" parent="Decor" unique_id=1671658293]
+material = SubResource("ShaderMaterial_eo63r")
 position = Vector2(1018, 202)
 script = ExtResource("4_prop")
 kind = 5
 
-[node name="SecondChandelier" type="Node2D" parent="Decor"]
+[node name="SecondChandelier" type="Node2D" parent="Decor" unique_id=1443011882]
+material = SubResource("ShaderMaterial_t4f40")
 position = Vector2(1248, 103)
 script = ExtResource("4_prop")
 kind = 4
 
-[node name="SecondGargoyle" type="Node2D" parent="Decor"]
+[node name="SecondGargoyle" type="Node2D" parent="Decor" unique_id=1493280778]
+material = SubResource("ShaderMaterial_okcb0")
 position = Vector2(1256, 394)
 script = ExtResource("4_prop")
 kind = 3
 
-[node name="ColumnB" type="Node2D" parent="Decor"]
+[node name="ColumnB" type="Node2D" parent="Decor" unique_id=1257504866]
+material = SubResource("ShaderMaterial_uvqqh")
 position = Vector2(1420, 576)
 script = ExtResource("4_prop")
 kind = 1
 
-[node name="BalconyBanner" type="Node2D" parent="Decor"]
+[node name="BalconyBanner" type="Node2D" parent="Decor" unique_id=1487120707]
+material = SubResource("ShaderMaterial_5qttc")
 position = Vector2(1644, 166)
 script = ExtResource("4_prop")
 kind = 5
 
-[node name="TallColumn" type="Node2D" parent="Decor"]
+[node name="TallColumn" type="Node2D" parent="Decor" unique_id=283819045]
+material = SubResource("ShaderMaterial_ewb3d")
 position = Vector2(1940, 576)
 script = ExtResource("4_prop")
 kind = 1
 
-[node name="TowerDoor" type="Node2D" parent="Decor"]
+[node name="TowerDoor" type="Node2D" parent="Decor" unique_id=984090100]
+material = SubResource("ShaderMaterial_muvlf")
 position = Vector2(2969, 312)
 script = ExtResource("4_prop")
 kind = 2
 
-[node name="EastBalconyLantern" parent="Decor" instance=ExtResource("8_lantern")]
+[node name="EastBalconyLantern" parent="Decor" unique_id=1268396021 instance=ExtResource("8_lantern")]
 position = Vector2(2027, 324)
 
-[node name="ChoirLantern" parent="Decor" instance=ExtResource("8_lantern")]
+[node name="ChoirLantern" parent="Decor" unique_id=1171523669 instance=ExtResource("8_lantern")]
 position = Vector2(2311, 239)
 
-[node name="ChoirBanner" type="Node2D" parent="Decor"]
+[node name="ChoirBanner" type="Node2D" parent="Decor" unique_id=978542568]
+material = SubResource("ShaderMaterial_cvl6y")
 position = Vector2(2693, 92)
 script = ExtResource("4_prop")
 kind = 5
 
-[node name="LowerChoirColumn" type="Node2D" parent="Decor"]
+[node name="LowerChoirColumn" type="Node2D" parent="Decor" unique_id=686223212]
+material = SubResource("ShaderMaterial_gmr5g")
 position = Vector2(2472, 576)
 script = ExtResource("4_prop")
 kind = 1
 
-[node name="WestBridgeGargoyle" type="Node2D" parent="Decor"]
+[node name="WestBridgeGargoyle" type="Node2D" parent="Decor" unique_id=837653447]
+material = SubResource("ShaderMaterial_l8oij")
 position = Vector2(2700, 320)
 script = ExtResource("4_prop")
 kind = 3
 
-[node name="LowerBridgeColumn" type="Node2D" parent="Decor"]
+[node name="LowerBridgeColumn" type="Node2D" parent="Decor" unique_id=397152629]
+material = SubResource("ShaderMaterial_jvlph")
 position = Vector2(2660, 576)
 script = ExtResource("4_prop")
 kind = 1
 
-[node name="LowerBridgeLantern" parent="Decor" instance=ExtResource("8_lantern")]
+[node name="LowerBridgeLantern" parent="Decor" unique_id=1448089355 instance=ExtResource("8_lantern")]
 position = Vector2(2803, 494)
 
-[node name="TowerDoorLantern" parent="Decor" instance=ExtResource("8_lantern")]
+[node name="TowerDoorLantern" parent="Decor" unique_id=1411654192 instance=ExtResource("8_lantern")]
 position = Vector2(2888, 249)
 
-[node name="WestGalleryLantern" parent="Decor" instance=ExtResource("8_lantern")]
+[node name="WestGalleryLantern" parent="Decor" unique_id=117638965 instance=ExtResource("8_lantern")]
 position = Vector2(1006, 349)
 
-[node name="EastGalleryLantern" parent="Decor" instance=ExtResource("8_lantern")]
+[node name="EastGalleryLantern" parent="Decor" unique_id=841706425 instance=ExtResource("8_lantern")]
 position = Vector2(1533, 342)
 
-[node name="LowerStairRelief" type="Node2D" parent="Decor"]
+[node name="LowerStairRelief" type="Node2D" parent="Decor" unique_id=128524918]
+material = SubResource("ShaderMaterial_or32d")
 position = Vector2(724, 576)
 script = ExtResource("4_prop")
 kind = 9
 
-[node name="WestGalleryColumn" type="Node2D" parent="Decor"]
+[node name="WestGalleryColumn" type="Node2D" parent="Decor" unique_id=155566575]
+material = SubResource("ShaderMaterial_ke8wj")
 position = Vector2(607, 408)
 script = ExtResource("4_prop")
 kind = 1
 
-[node name="MidGalleryColumn" type="Node2D" parent="Decor"]
+[node name="MidGalleryColumn" type="Node2D" parent="Decor" unique_id=1970800600]
+material = SubResource("ShaderMaterial_22jlr")
 position = Vector2(1323, 576)
 script = ExtResource("4_prop")
 kind = 1
 
-[node name="ChoirFloorColumn" type="Node2D" parent="Decor"]
+[node name="ChoirFloorColumn" type="Node2D" parent="Decor" unique_id=801214188]
+material = SubResource("ShaderMaterial_j77f3")
 position = Vector2(2185, 576)
 script = ExtResource("4_prop")
 kind = 1
 
-[node name="EastGalleryColumn" type="Node2D" parent="Decor"]
+[node name="EastGalleryColumn" type="Node2D" parent="Decor" unique_id=354046706]
+material = SubResource("ShaderMaterial_ypifp")
 position = Vector2(2748, 576)
 script = ExtResource("4_prop")
 kind = 1
 
-[node name="Terrain" type="Node2D" parent="."]
+[node name="Terrain" type="Node2D" parent="." unique_id=1862325079]
 z_index = 1
 
-[node name="LowerHall" type="StaticBody2D" parent="Terrain"]
+[node name="LowerHall" type="StaticBody2D" parent="Terrain" unique_id=1404700071]
 position = Vector2(0, 576)
 script = ExtResource("3_stone")
 size = Vector2(3050, 144)
 gothic = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/LowerHall"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/LowerHall" unique_id=392151958]
 position = Vector2(1525, 72)
 shape = SubResource("Ground_3050_144")
 
-[node name="GrandStaircase" type="StaticBody2D" parent="Terrain"]
+[node name="GrandStaircase" type="StaticBody2D" parent="Terrain" unique_id=566395537]
 position = Vector2(280, 576)
 script = ExtResource("3_stone")
 size = Vector2(336, 140)
 rise = 168.0
 gothic = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/GrandStaircase"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/GrandStaircase" unique_id=2022216285]
 polygon = PackedVector2Array(0, 0, 336, -168, 336, 140, 0, 140)
 
-[node name="WestBalcony" type="StaticBody2D" parent="Terrain"]
+[node name="WestBalcony" type="StaticBody2D" parent="Terrain" unique_id=436932143]
 position = Vector2(616, 408)
 script = ExtResource("3_stone")
 size = Vector2(366, 56)
 gothic = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/WestBalcony"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/WestBalcony" unique_id=1084280873]
 position = Vector2(183, 28)
 shape = SubResource("Ground_366_56")
 
-[node name="FirstBalcony" type="StaticBody2D" parent="Terrain"]
+[node name="FirstBalcony" type="StaticBody2D" parent="Terrain" unique_id=828354624]
 position = Vector2(1060, 394)
 script = ExtResource("3_stone")
 size = Vector2(224, 52)
 gothic = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/FirstBalcony"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/FirstBalcony" unique_id=611248065]
 position = Vector2(112, 26)
 shape = SubResource("Ground_224_52")
 
-[node name="SecondBalcony" type="StaticBody2D" parent="Terrain"]
+[node name="SecondBalcony" type="StaticBody2D" parent="Terrain" unique_id=1057650424]
 position = Vector2(1360, 386)
 script = ExtResource("3_stone")
 size = Vector2(242, 52)
 gothic = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SecondBalcony"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/SecondBalcony" unique_id=1483939731]
 position = Vector2(121, 26)
 shape = SubResource("Ground_242_52")
 
-[node name="EastBalcony" type="StaticBody2D" parent="Terrain"]
+[node name="EastBalcony" type="StaticBody2D" parent="Terrain" unique_id=179250684]
 position = Vector2(1682, 378)
 script = ExtResource("3_stone")
 size = Vector2(418, 60)
 gothic = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/EastBalcony"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/EastBalcony" unique_id=1329660191]
 position = Vector2(209, 30)
 shape = SubResource("Ground_418_60")
 
-[node name="ChoirStair" type="StaticBody2D" parent="Terrain"]
+[node name="ChoirStair" type="StaticBody2D" parent="Terrain" unique_id=1353531813]
 position = Vector2(2100, 378)
 script = ExtResource("3_stone")
 size = Vector2(160, 76)
 rise = 76.0
 gothic = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/ChoirStair"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Terrain/ChoirStair" unique_id=1838001237]
 polygon = PackedVector2Array(0, 0, 160, -76, 160, 76, 0, 76)
 
-[node name="ChoirBalcony" type="StaticBody2D" parent="Terrain"]
+[node name="ChoirBalcony" type="StaticBody2D" parent="Terrain" unique_id=2051759544]
 position = Vector2(2260, 302)
 script = ExtResource("3_stone")
 size = Vector2(284, 52)
 gothic = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ChoirBalcony"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ChoirBalcony" unique_id=1706339355]
 position = Vector2(142, 26)
 shape = SubResource("Ground_284_52")
 
-[node name="WestBridge" type="StaticBody2D" parent="Terrain"]
+[node name="WestBridge" type="StaticBody2D" parent="Terrain" unique_id=1909785364]
 position = Vector2(2620, 320)
 script = ExtResource("3_stone")
 size = Vector2(140, 40)
 gothic = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/WestBridge"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/WestBridge" unique_id=319439042]
 position = Vector2(70, 20)
 shape = SubResource("Ground_140_40")
 
-[node name="TowerAntechamber" type="StaticBody2D" parent="Terrain"]
+[node name="TowerAntechamber" type="StaticBody2D" parent="Terrain" unique_id=570688372]
 position = Vector2(2830, 312)
 script = ExtResource("3_stone")
 size = Vector2(220, 78)
 gothic = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/TowerAntechamber"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/TowerAntechamber" unique_id=1500476828]
 position = Vector2(110, 39)
 shape = SubResource("Ground_220_78")
 
-[node name="Vampire" parent="." instance=ExtResource("6_player")]
+[node name="Vampire" parent="." unique_id=1361378097 instance=ExtResource("6_player")]
 position = Vector2(105, 576)
 
-[node name="Enemies" type="Node2D" parent="."]
+[node name="Enemies" type="Node2D" parent="." unique_id=933859545]
 
-[node name="WestBalconyHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+[node name="WestBalconyHuntress" parent="Enemies" unique_id=378239177 instance=ExtResource("9_huntress")]
 position = Vector2(823, 408)
 patrol_radius = 62.0
 
-[node name="SecondBalconyHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+[node name="SecondBalconyHuntress" parent="Enemies" unique_id=989174519 instance=ExtResource("9_huntress")]
 position = Vector2(1480, 386)
 patrol_radius = 62.0
 
-[node name="EastBalconyHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+[node name="EastBalconyHuntress" parent="Enemies" unique_id=1322464554 instance=ExtResource("9_huntress")]
 position = Vector2(1880, 378)
 patrol_radius = 94.0
 
-[node name="ChoirHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+[node name="ChoirHuntress" parent="Enemies" unique_id=1979224789 instance=ExtResource("9_huntress")]
 position = Vector2(2405, 302)
 patrol_radius = 70.0
 
-[node name="LowerHallKnight" parent="Enemies" instance=ExtResource("10_knight")]
-position = Vector2(199, 576)
+[node name="LowerHallKnight" parent="Enemies" unique_id=1936905406 instance=ExtResource("10_knight")]
+position = Vector2(344, 514)
 patrol_radius = 42.0
 
-[node name="LowerHallHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+[node name="LowerHallHuntress" parent="Enemies" unique_id=1433699813 instance=ExtResource("9_huntress")]
 position = Vector2(748, 576)
 patrol_radius = 64.0
 
-[node name="FirstBalconyKnight" parent="Enemies" instance=ExtResource("10_knight")]
+[node name="FirstBalconyKnight" parent="Enemies" unique_id=1663568286 instance=ExtResource("10_knight")]
 position = Vector2(1172, 394)
 patrol_radius = 56.0
 
-[node name="WestBridgeKnight" parent="Enemies" instance=ExtResource("10_knight")]
+[node name="WestBridgeKnight" parent="Enemies" unique_id=967516187 instance=ExtResource("10_knight")]
 position = Vector2(2679, 320)
 patrol_radius = 35.0
 
-[node name="TowerDoorHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
+[node name="TowerDoorHuntress" parent="Enemies" unique_id=575150541 instance=ExtResource("9_huntress")]
 position = Vector2(2916, 312)
 patrol_radius = 46.0
 
-[node name="Exit" type="Area2D" parent="."]
+[node name="Exit" type="Area2D" parent="." unique_id=173512586]
 position = Vector2(2969, 274)
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Exit"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Exit" unique_id=161881786]
 shape = SubResource("ExitShape")
 
-[node name="HUD" parent="." instance=ExtResource("7_hud")]
+[node name="HUD" parent="." unique_id=61905119 instance=ExtResource("7_hud")]

@@ -32,7 +32,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	var drift := sin(_time * 3.2 + _phase)
 	_flicker = 0.62 * sin(_time * 9.1 + _phase * 2.0) + 0.38 * sin(_time * 17.3 + _phase)
-	light.energy = _steady_energy * (1.0 + 0.13 * drift + 0.09 * _flicker)
+	light.energy = _steady_energy * (0.6 + 0.13 * drift + 0.09 * _flicker)
 	light.position = _flame_position + Vector2(_flicker * 1.35, -drift * 0.7)
 	queue_redraw()
 

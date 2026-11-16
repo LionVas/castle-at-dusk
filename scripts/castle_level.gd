@@ -9,6 +9,7 @@ const Player := preload("res://scripts/player.gd")
 @export var world_size := Vector2i(1780, 1050)
 @export_file("*.tscn") var next_level: String
 @export var has_windows := false
+@export var open_air := false
 @export_range(1, Player.MAX_HEALTH, 1) var starting_health := Player.MAX_HEALTH
 
 var finished := false
@@ -30,11 +31,12 @@ func _ready() -> void:
 	camera.limit_right = world_size.x
 	camera.limit_bottom = world_size.y
 	camera.reset_smoothing()
-	$HUD.configure(has_windows)
+	var exposed_to_daylight := has_windows or open_air
+	$HUD.configure(exposed_to_daylight)
 	$HUD.track_player(player)
 	player.health_changed.connect($HUD.update_health)
 	player.defeated.connect(_restart_after_defeat)
-	if has_windows:
+	if exposed_to_daylight:
 		CastleClock.light_changed.connect(_update_daylight)
 		_update_daylight(CastleClock.night)
 	$HUD.update_health(player.health, player.max_health)
