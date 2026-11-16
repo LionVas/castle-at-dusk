@@ -1,5 +1,9 @@
 extends CanvasLayer
 
+const Player := preload("res://scripts/player.gd")
+
+var _player: Player
+
 @onready var heading: Label = $Top/Heading
 @onready var direction: Label = $Top/Direction
 @onready var time_of_day: Label = $Time/Label
@@ -7,6 +11,9 @@ extends CanvasLayer
 @onready var finish: PanelContainer = $Finish
 @onready var health_bar: ProgressBar = $Top/Health/Bar
 @onready var health_label: Label = $Top/Health/Value
+@onready var feed_icon: TextureRect = $Feed/Row/Icon
+@onready var feed_shade: ColorRect = $Feed/Row/Icon/Shade
+@onready var feed_seconds: Label = $Feed/Row/Seconds
 
 
 func configure(chapter: int, title: String, objective: String, has_windows: bool) -> void:
@@ -37,3 +44,17 @@ func update_health(current: int, maximum: int) -> void:
 	health_bar.max_value = maximum
 	health_bar.value = current
 	health_label.text = "%d / %d" % [current, maximum]
+
+
+func track_player(player: Player) -> void:
+	_player = player
+	_process(0.0)
+
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_player):
+		return
+	var remaining := _player.feed_cooldown_remaining
+	var fraction := clampf(remaining / Player.FEED_COOLDOWN, 0.0, 1.0)
+	feed_shade.size = Vector2(feed_icon.size.x, feed_icon.size.y * fraction)
+	feed_seconds.text = "%d с" % ceili(remaining) if remaining > 0.0 else ""

@@ -50,6 +50,7 @@ func _run() -> void:
 
 	for chapter in range(1, 6):
 		var level := current_scene
+		_clear_route(level)
 		if not _check(level.get("chapter") == chapter, "Open chapter %d in sequence" % chapter):
 			return
 		if not await _check_lanterns(level):
@@ -72,7 +73,6 @@ func _run() -> void:
 
 
 func _cross_level(level: Node, chapter: int) -> bool:
-	_clear_route(level)
 	var body: CharacterBody2D = level.get_node("Vampire")
 	var jumps: Array = JUMPS[chapter]
 	var next_jump := 0

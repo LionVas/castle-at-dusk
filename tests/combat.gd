@@ -13,6 +13,8 @@ func _initialize() -> void:
 func _run() -> void:
 	if not await _check_player_input():
 		return
+	if not await _check_extended_pursuit():
+		return
 	for index in range(LEVELS.size()):
 		if not await _load(index) or not await _check_patrols(COUNTS[index]):
 			return
@@ -148,6 +150,7 @@ func _check_jump(level_index: int, enemy_name: String, start: Vector2, destinati
 		return false
 	var player: Player = current_scene.get_node("Vampire")
 	var enemy: Enemy = current_scene.get_node("Enemies/" + enemy_name)
+	enemy.passive = false
 	player.position = destination
 	enemy.position = start
 	_freeze_other_enemies(enemy)
@@ -161,6 +164,20 @@ func _check_jump(level_index: int, enemy_name: String, start: Vector2, destinati
 		return false
 	return _expect(await _until(func() -> bool: return player.health < 100, 110),
 		"%s can resume the fight after landing" % enemy_name)
+
+
+func _check_extended_pursuit() -> bool:
+	if not await _load(1):
+		return false
+	var player: Player = current_scene.get_node("Vampire")
+	var hunter: Enemy = current_scene.get_node("Enemies/CorridorHuntress")
+	_freeze_other_enemies(hunter)
+	hunter._spawn = Vector2(200, 440)
+	hunter.position = Vector2(440, 440)
+	hunter._jump_attack_in = 10.0
+	player.position = Vector2(537, 440)
+	return _expect(await _until(func() -> bool: return player.health == 85, 90) and hunter.position.x > 460.0,
+		"The huntress crosses the old patrol leash and strikes a visible target")
 
 
 func _check_knight() -> bool:

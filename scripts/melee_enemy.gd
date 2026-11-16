@@ -3,13 +3,13 @@ extends CharacterBody2D
 const Player := preload("res://scripts/player.gd")
 const Sound := preload("res://scripts/castle_audio.gd")
 const HitReaction := preload("res://scripts/hit_reaction.gd")
+const BLOOD_DROP := preload("res://assets/game/ui/blood_drop.png")
 const TERRAIN_MASK := 1
 const GRAVITY := 1320.0
 const ALERT_REACH := 206.0
 const ALERT_HEIGHT := 132.0
 const ALERT_DURATION := 1.55
 const STRIKE_HEIGHT := 27.0
-const CHASE_LEASH := 260.0
 const JUMP_LIFT := 492.0
 const JUMP_MAX_SPEED := 218.0
 const JUMP_RISE := 70.0
@@ -23,7 +23,7 @@ const JUMP_ATTACK_INTERVAL := 1.65
 const HURT_DURATION := 0.20
 const DEATH_DURATION := 0.8
 
-enum State { GUARD, ATTACK, LAND, HURT, DEFEATED }
+enum State { GUARD, ATTACK, LAND, HURT, DRAINED, DEFEATED }
 
 @export_range(0.0, 220.0, 1.0) var patrol_radius := 60.0
 @export var patrol_speed := 48.0
@@ -34,6 +34,9 @@ enum State { GUARD, ATTACK, LAND, HURT, DEFEATED }
 @export var strike_reach := 50.0
 @export var recovery := 0.47
 @export var armored := false
+@export var passive := false
+@export_range(0.01, 1.0, 0.01) var starting_health_ratio := 1.0
+@export var allow_drain_at_threshold := false
 
 @export_group("Animation")
 @export var idle_texture: Texture2D
@@ -49,7 +52,7 @@ enum State { GUARD, ATTACK, LAND, HURT, DEFEATED }
 @export var attack_fps := 12.0
 @export var contact_frame := 3
 
-@onready var health := max_health
+@onready var health := clampi(roundi(max_health * starting_health_ratio), 1, max_health)
 var _state := State.GUARD
 var _elapsed := 0.0
 var _cooldown := 0.0
@@ -100,6 +103,10 @@ func _physics_process(delta: float) -> void:
 			if grounded:
 				_guard(delta)
 		State.ATTACK:
+			if _elapsed < _strike_time and _can_hit_player(strike_reach + 18.0):
+				var distance := (_player.global_position.x - global_position.x) * _facing
+				if distance > attack_start_reach and _player.velocity.x * _facing > 20.0:
+					_walk(_player.global_position.x, chase_speed * 0.65, delta)
 			# Deal damage once, on the contact frame of the swing.
 			if previous_elapsed < _strike_time and _elapsed >= _strike_time:
 				_strike()
@@ -137,6 +144,7 @@ func take_damage(amount: int) -> void:
 	if health == 0 or amount <= 0:
 		return
 	health = maxi(0, health - amount)
+	queue_redraw()
 	_jump_hit_pending = false
 	var away := signf(global_position.x - _player.global_position.x) if is_instance_valid(_player) else 0.0
 	_hit_reaction.begin(away if away != 0.0 else -_facing)
@@ -149,16 +157,66 @@ func take_damage(amount: int) -> void:
 		_audio.play_at(global_position, reaction, -15.0)
 	_elapsed = 0.0
 	if health == 0:
-		_state = State.DEFEATED
-		set_deferred("collision_layer", 0)
-		set_deferred("collision_mask", TERRAIN_MASK)
+		_defeat()
 	else:
 		_state = State.HURT
 		_cooldown = maxf(_cooldown, HURT_DURATION + 0.12)
 
 
+func is_drainable() -> bool:
+	if health <= 0:
+		return false
+	var threshold := max_health * (30 if armored else 50)
+	var scaled_health := health * 100
+	return scaled_health < threshold or (allow_drain_at_threshold and scaled_health == threshold)
+
+
+func begin_drain() -> bool:
+	if not is_drainable() or not is_on_floor() or _state == State.DRAINED:
+		return false
+	_state = State.DRAINED
+	_elapsed = 0.0
+	_jump_goal_x = INF
+	_jump_hit_pending = false
+	velocity.x = 0.0
+	return true
+
+
+func is_being_drained() -> bool:
+	return _state == State.DRAINED
+
+
+func cancel_drain() -> void:
+	if is_being_drained():
+		_state = State.GUARD
+
+
+func finish_drain() -> void:
+	if is_being_drained():
+		health = 0
+		_defeat()
+		queue_redraw()
+
+
+func _defeat() -> void:
+	_state = State.DEFEATED
+	_elapsed = 0.0
+	set_deferred("collision_layer", 0)
+	set_deferred("collision_mask", TERRAIN_MASK)
+
+
+func _draw() -> void:
+	if health <= 0:
+		return
+	var top := -77.0 if armored else -66.0
+	draw_rect(Rect2(-17, top, 34, 5), Color("1c1320"))
+	draw_rect(Rect2(-16, top + 1, 32.0 * health / max_health, 3), Color("c44d60"))
+	if is_drainable():
+		draw_texture(BLOOD_DROP, Vector2(-6, top - 18))
+
+
 func _guard(delta: float) -> void:
-	if _can_detect_player():
+	if not passive and _can_detect_player():
 		if _alert_time == 0.0:
 			_opening_attack_pending = true
 		_last_seen = _player.global_position
@@ -168,11 +226,12 @@ func _guard(delta: float) -> void:
 			_facing = signf(distance)
 		if _try_attack_jump(distance, delta):
 			return
+		if _cooldown == 0.0 and _can_hit_player(strike_reach):
+			_state = State.ATTACK
+			_elapsed = 0.0
+			_opening_attack_pending = false
+			return
 		if _can_hit_player(attack_start_reach):
-			if _cooldown == 0.0:
-				_state = State.ATTACK
-				_elapsed = 0.0
-				_opening_attack_pending = false
 			return
 	if _alert_time > 0.0 and _player_available():
 		_follow(_last_seen, chase_speed, delta)
@@ -192,7 +251,6 @@ func _guard(delta: float) -> void:
 
 
 func _follow(target: Vector2, speed: float, delta: float) -> void:
-	target.x = clampf(target.x, _spawn.x - CHASE_LEASH, _spawn.x + CHASE_LEASH)
 	var target_is_higher := global_position.y - target.y > 23.0
 	var can_try_jump := _jump_retry == 0.0
 	if target_is_higher and can_try_jump:
@@ -253,8 +311,6 @@ func _plan_jump(target: Vector2, delta: float, uphill: bool, attack_jump := fals
 	for side: float in directions:
 		for offset: float in offsets:
 			var ahead := global_position + Vector2(side * offset, 0.0)
-			if absf(ahead.x - _spawn.x) > CHASE_LEASH:
-				continue
 			var landing := _floor_at(ahead, JUMP_RISE, JUMP_DROP)
 			if not landing.is_finite() or (uphill and landing.y >= global_position.y - 17.0):
 				continue
@@ -458,6 +514,9 @@ func _animate(delta: float) -> void:
 		State.HURT:
 			animation = &"hurt"
 			fps = 15.0
+		State.DRAINED:
+			animation = &"hurt"
+			fps = 0.0
 		State.DEFEATED:
 			if death_texture != null:
 				animation = &"death"

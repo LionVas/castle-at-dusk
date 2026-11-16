@@ -15,6 +15,10 @@ const GRAVITY := 1320.0
 const JUMP_GRACE := 0.10
 const STEP_STRIDE := 56.0
 const MAX_HEALTH := 100
+const FEED_RANGE := 52.0
+const FEED_DURATION := 0.50
+const FEED_COOLDOWN := 7.0
+const FEED_HEAL_FRACTION := 0.10
 const ATTACK_DAMAGE := 25
 const ATTACK_FPS := 13.0
 const ATTACK_MOVE_FACTOR := 0.55
@@ -42,6 +46,9 @@ signal health_changed(current: int, maximum: int)
 signal defeated
 
 var health := MAX_HEALTH
+var feed_cooldown_remaining := 0.0
+var _feed_time := -1.0
+var _feed_target: Node2D
 var _coyote_time := 0.0
 var _jump_buffer := 0.0
 var _animation := ""
@@ -74,6 +81,10 @@ func _input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if health == 0:
 		_animate_defeat(delta)
+		return
+	feed_cooldown_remaining = maxf(0.0, feed_cooldown_remaining - delta)
+	if _feed_time >= 0.0 or (Input.is_action_just_pressed(&"feed") and _try_start_feed()):
+		_update_feed(delta)
 		return
 	var was_grounded := is_on_floor()
 	var axis := _move_axis()
@@ -157,10 +168,83 @@ func _update_attack_input(axis: float, delta: float) -> void:
 func take_damage(amount: int, direction := 0.0) -> void:
 	var remaining := maxi(0, health - maxi(0, amount))
 	if remaining != health:
+		_end_feed()
 		health = remaining
 		_hit_reaction.begin(direction if not is_zero_approx(direction) else float(-_facing))
 		_audio.play_at(global_position, Sound.VAMPIRE_HIT, -17.0)
 		health_changed.emit(health, MAX_HEALTH)
+
+
+func _try_start_feed() -> bool:
+	if feed_cooldown_remaining > 0.0 or _attack_time >= 0.0 or not is_on_floor():
+		return false
+	var best_distance := INF
+	var nearest: Node2D
+	for enemy: Node2D in get_tree().get_nodes_in_group(&"enemies"):
+		if not enemy.is_drainable() or not enemy.is_on_floor() or enemy.is_being_drained():
+			continue
+		var distance := global_position.distance_squared_to(enemy.global_position)
+		if distance < best_distance and _feed_reachable(enemy):
+			nearest = enemy
+			best_distance = distance
+	if nearest == null or not nearest.begin_drain():
+		return false
+	_feed_target = nearest
+	_feed_time = 0.0
+	velocity = Vector2.ZERO
+	_attack_buffer = 0.0
+	_jump_buffer = 0.0
+	_run_linger = 0.0
+	_facing = 1 if nearest.global_position.x >= global_position.x else -1
+	return true
+
+
+func _feed_reachable(enemy: Node2D) -> bool:
+	if global_position.distance_squared_to(enemy.global_position) > FEED_RANGE * FEED_RANGE:
+		return false
+	var chest := Vector2(0, -24)
+	var ray := PhysicsRayQueryParameters2D.create(global_position + chest, enemy.global_position + chest, 1)
+	return get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+func _update_feed(delta: float) -> void:
+	if not is_instance_valid(_feed_target) or not _feed_target.is_being_drained() or not _feed_reachable(_feed_target):
+		_end_feed()
+		return
+	velocity.x = 0.0
+	velocity.y += GRAVITY * delta
+	move_and_slide()
+	_feed_time += delta
+	if _feed_time >= FEED_DURATION:
+		_feed_target.finish_drain()
+		_end_feed()
+		feed_cooldown_remaining = FEED_COOLDOWN
+		health = mini(health + roundi(MAX_HEALTH * FEED_HEAL_FRACTION), MAX_HEALTH)
+		health_changed.emit(health, MAX_HEALTH)
+	else:
+		_show_frame(BRACE_FRAME, delta)
+		queue_redraw()
+
+
+func _end_feed() -> void:
+	if _feed_time < 0.0:
+		return
+	if is_instance_valid(_feed_target):
+		_feed_target.cancel_drain()
+	_feed_target = null
+	_feed_time = -1.0
+	queue_redraw()
+
+
+func _draw() -> void:
+	if not is_instance_valid(_feed_target):
+		return
+	var source := to_local(_feed_target.global_position) + Vector2(0, -30)
+	var mouth := Vector2(_facing * 9, -48)
+	for index in range(5):
+		var travel := fposmod(_feed_time * 4.0 + index * 0.2, 1.0)
+		var point := source.lerp(mouth, travel) + Vector2(0, -sin(travel * PI) * 9)
+		draw_rect(Rect2(point, Vector2(3, 3)), Color("da4a62"))
 
 
 func _animate_defeat(delta: float) -> void:
@@ -198,8 +282,9 @@ func _animate(delta: float) -> void:
 	if state != _animation:
 		_animation = state
 		_animation_time = 0.0
-	_animation_time += delta
-	var fps := 14.0 if state == "run" else 9.0
+	var rate := lerpf(0.6, 1.0, minf(absf(velocity.x) / SPEED, 1.0)) if state == "run" else 1.0
+	_animation_time += delta * rate
+	var fps := 10.0 if state == "run" else 9.0
 	var frames: Array = FRAMES[state]
 	var index := floori(_animation_time * fps)
 	if state == "jump" or state == "fall":

@@ -9,6 +9,7 @@
 | **A / D** или **← / →** | Движение |
 | **Пробел** или **↑** | Прыжок; отпустите раньше для короткого прыжка |
 | **ЛКМ** | Удар мечом |
+| **ПКМ** | Высосать кровь из ближайшего врага с каплей над головой |
 | **R** | Начать текущий этаж заново |
 | **T** | Переключить день и ночь на этажах с окнами |
 | **Enter** | После достижения трона вернуться в подвал |
@@ -26,6 +27,7 @@ godot --headless --editor --import
 godot --headless --fixed-fps 60 --script res://tests/playthrough.gd
 godot --headless --fixed-fps 60 --script res://tests/combat.gd
 godot --headless --fixed-fps 60 --script res://tests/jump_combat.gd
+godot --headless --fixed-fps 60 --script res://tests/blood_drain.gd
 ```
 
 Использованные изображения входят в репозиторий: **Gothic Castle**, **Old Dark Castle** и слои **Mountain Dusk** из Legacy Collection (Ansimuz), а также **Huntress** от LuizMelo. Лицензии CC0 находятся в `assets/game/castle/` и `assets/game/huntress/`. Полные исходные архивы и распакованные наборы хранятся локально в `assets/source/` и исключены из Git и импорта Godot.

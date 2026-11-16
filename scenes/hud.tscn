@@ -1,6 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/castle_hud.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/game/ui/blood_drop.png" id="2_blood"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_panel"]
 content_margin_left = 13.0
@@ -117,6 +118,47 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.85, 0.89, 1)
 theme_override_font_sizes/font_size = 12
 text = "← → / A D Бег  ·  Пробел Прыжок  ·  R Повтор"
+
+[node name="Feed" type="PanelContainer" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -43.0
+offset_bottom = -12.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_panel")
+
+[node name="Row" type="HBoxContainer" parent="Feed"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="Icon" type="TextureRect" parent="Feed/Row"]
+texture_filter = 1
+custom_minimum_size = Vector2(14, 18)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_blood")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Shade" type="ColorRect" parent="Feed/Row/Icon"]
+layout_mode = 0
+mouse_filter = 2
+color = Color(0.05, 0.03, 0.07, 0.78)
+
+[node name="Label" type="Label" parent="Feed/Row"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.82, 0.80, 1)
+theme_override_font_sizes/font_size = 12
+text = "ПКМ Высосать кровь"
+
+[node name="Seconds" type="Label" parent="Feed/Row"]
+custom_minimum_size = Vector2(21, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.54, 0.55, 1)
+theme_override_font_sizes/font_size = 12
 
 [node name="Finish" type="PanelContainer" parent="."]
 visible = false

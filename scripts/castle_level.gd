@@ -12,12 +12,16 @@ const Player := preload("res://scripts/player.gd")
 
 var finished := false
 var _changing_scene := false
+var _entry_health := Player.MAX_HEALTH
+var _entry_feed_cooldown := 0.0
 
 @onready var player: Player = $Vampire
 @onready var exit_area: Area2D = $Exit
 
 
 func _ready() -> void:
+	player.health = _entry_health
+	player.feed_cooldown_remaining = _entry_feed_cooldown
 	var camera: Camera2D = player.get_node("Camera2D")
 	camera.limit_left = 0
 	camera.limit_top = 0
@@ -25,6 +29,7 @@ func _ready() -> void:
 	camera.limit_bottom = world_size.y
 	camera.reset_smoothing()
 	$HUD.configure(chapter, level_title, objective, has_windows)
+	$HUD.track_player(player)
 	player.health_changed.connect($HUD.update_health)
 	player.defeated.connect(_restart_after_defeat)
 	$HUD.update_health(player.health, Player.MAX_HEALTH)
@@ -52,7 +57,7 @@ func _reach_exit(body: Node2D) -> void:
 	if body != player or _changing_scene or finished or player.health == 0:
 		return
 	if not next_level.is_empty():
-		_load_level(next_level)
+		_load_level(next_level, true)
 		return
 	finished = true
 	player.velocity = Vector2.ZERO
@@ -66,15 +71,30 @@ func _restart_after_defeat() -> void:
 		_load_level(scene_file_path)
 
 
-func _load_level(path: String) -> void:
+func _load_level(path: String, advancing := false) -> void:
 	if _changing_scene:
 		return
 	_changing_scene = true
-	_switch_scene.call_deferred(path)
+	_switch_scene.call_deferred(path, advancing)
 
 
-func _switch_scene(path: String) -> void:
-	var result := get_tree().change_scene_to_file(path)
+func _switch_scene(path: String, advancing: bool) -> void:
+	var result := _advance_to(path) if advancing else get_tree().change_scene_to_file(path)
 	if result != OK:
 		push_error("Could not open level %s (error %d)" % [path, result])
 		_changing_scene = false
+
+
+func _advance_to(path: String) -> Error:
+	var scene := load(path) as PackedScene
+	if scene == null:
+		return ERR_CANT_OPEN
+	var level := scene.instantiate()
+	if level == null:
+		return ERR_CANT_CREATE
+	level.set("_entry_health", player.health)
+	level.set("_entry_feed_cooldown", player.feed_cooldown_remaining)
+	var result := get_tree().change_scene_to_node(level)
+	if result != OK:
+		level.free()
+	return result
