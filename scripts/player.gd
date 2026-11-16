@@ -4,7 +4,12 @@ const Sound := preload("res://scripts/castle_audio.gd")
 const HitReaction := preload("res://scripts/hit_reaction.gd")
 
 const SPEED := 238.0
-const ACCELERATION := 2400.0
+const GROUND_ACCELERATION := 1500.0
+const GROUND_BRAKING := 1150.0
+const TURN_ACCELERATION := 2050.0
+const AIR_ACCELERATION := 1200.0
+const AIR_BRAKING := 600.0
+const RUN_LINGER := 0.08
 const JUMP_SPEED := 452.0
 const GRAVITY := 1320.0
 const JUMP_GRACE := 0.10
@@ -12,6 +17,9 @@ const STEP_STRIDE := 56.0
 const MAX_HEALTH := 100
 const ATTACK_DAMAGE := 25
 const ATTACK_FPS := 13.0
+const ATTACK_MOVE_FACTOR := 0.55
+const ATTACK_RECOVERY := 0.10
+const ATTACK_BUFFER := 0.08
 const FIRST_STRIKE_FRAME := 2
 const ATTACK_REACH := 29.0
 const BRACE_FRAME := 8
@@ -38,8 +46,12 @@ var _coyote_time := 0.0
 var _jump_buffer := 0.0
 var _animation := ""
 var _animation_time := 0.0
+var _run_linger := 0.0
+var _move_direction := 1.0
 var _facing := 1
 var _attack_time := -1.0
+var _attack_recovery := 0.0
+var _attack_buffer := 0.0
 var _swing_played := false
 var _attack_hits := {}
 var _step_distance := 0.0
@@ -52,13 +64,28 @@ var _defeat_time := 0.0
 @onready var _sprite_anchor := sprite.position
 
 
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"move_left"):
+		_move_direction = -1.0
+	elif event.is_action_pressed(&"move_right"):
+		_move_direction = 1.0
+
+
 func _physics_process(delta: float) -> void:
 	if health == 0:
 		_animate_defeat(delta)
 		return
 	var was_grounded := is_on_floor()
-	var axis := Input.get_axis(&"move_left", &"move_right")
-	velocity.x = move_toward(velocity.x, axis * SPEED, ACCELERATION * delta)
+	var axis := _move_axis()
+	_update_attack_input(axis, delta)
+	var speed := SPEED * ATTACK_MOVE_FACTOR if _attack_time >= 0.0 else SPEED
+	var acceleration := GROUND_ACCELERATION if was_grounded else AIR_ACCELERATION
+	if axis == 0.0:
+		acceleration = GROUND_BRAKING if was_grounded else AIR_BRAKING
+	elif was_grounded and axis * velocity.x < 0.0:
+		acceleration = TURN_ACCELERATION
+	velocity.x = move_toward(velocity.x, axis * speed, acceleration * delta)
+	_run_linger = RUN_LINGER if axis != 0.0 else maxf(0.0, _run_linger - delta)
 	_coyote_time = JUMP_GRACE if is_on_floor() else maxf(0.0, _coyote_time - delta)
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + GRAVITY * delta, 900.0)
@@ -83,14 +110,6 @@ func _physics_process(delta: float) -> void:
 	if not was_grounded and is_on_floor() and fall_speed >= 150.0:
 		_audio.play_at(global_position, Sound.LANDING, -20.0)
 
-	if _attack_time < 0.0:
-		if axis != 0.0:
-			_facing = 1 if axis > 0.0 else -1
-		if Input.is_action_just_pressed(&"attack") and health > 0:
-			_attack_time = 0.0
-			_swing_played = false
-			_attack_hits.clear()
-			strike.position.x = _facing * ATTACK_REACH
 	if _attack_time >= 0.0:
 		var frame_index := floori(_attack_time * ATTACK_FPS)
 		if frame_index < FRAMES["attack"].size():
@@ -103,8 +122,36 @@ func _physics_process(delta: float) -> void:
 			_attack_time += delta
 			return
 		_attack_time = -1.0
+		_attack_recovery = ATTACK_RECOVERY
 		_animation = ""
 	_animate(delta)
+
+
+func _move_axis() -> float:
+	var left := Input.is_action_pressed(&"move_left")
+	var right := Input.is_action_pressed(&"move_right")
+	if left and right:
+		return _move_direction
+	if left or right:
+		_move_direction = -1.0 if left else 1.0
+		return _move_direction
+	return 0.0
+
+
+func _update_attack_input(axis: float, delta: float) -> void:
+	_attack_recovery = maxf(0.0, _attack_recovery - delta)
+	_attack_buffer = ATTACK_BUFFER if Input.is_action_just_pressed(&"attack") else maxf(0.0, _attack_buffer - delta)
+	if _attack_time >= 0.0:
+		return
+	if axis != 0.0:
+		_facing = 1 if axis > 0.0 else -1
+	if _attack_recovery > 0.0 or _attack_buffer == 0.0:
+		return
+	_attack_time = 0.0
+	_attack_buffer = 0.0
+	_swing_played = false
+	_attack_hits.clear()
+	strike.position.x = _facing * ATTACK_REACH
 
 
 func take_damage(amount: int, direction := 0.0) -> void:
@@ -146,7 +193,7 @@ func _animate(delta: float) -> void:
 	var state := "idle"
 	if not is_on_floor():
 		state = "jump" if velocity.y < 0.0 else "fall"
-	elif absf(velocity.x) > 10.0:
+	elif _run_linger > 0.0 or absf(velocity.x) > 10.0:
 		state = "run"
 	if state != _animation:
 		_animation = state

@@ -11,6 +11,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if not await _check_player_input():
+		return
 	for index in range(LEVELS.size()):
 		if not await _load(index) or not await _check_patrols(COUNTS[index]):
 			return
@@ -24,6 +26,8 @@ func _run() -> void:
 		return
 	var player: Player = current_scene.get_node("Vampire")
 	var hunter: Enemy = current_scene.get_node("Enemies/PassageHuntress")
+	hunter._jump_attack_in = 10.0
+	_freeze_other_enemies(hunter)
 	var start := hunter.position.x
 	player.position = hunter.position + Vector2(-96, 0)
 	var sprite: Sprite2D = hunter.get_node("Sprite")
@@ -52,7 +56,7 @@ func _run() -> void:
 	if not _expect(hunter.health == 25 and absf(sprite.rotation) > 0.07 and sprite.texture.resource_path.ends_with("/hurt.png"),
 		"The vampire's sword damages and interrupts the huntress"):
 		return
-	await _frames(9)
+	await _frames(14)
 	_click(true)
 	await _frames(14)
 	_click(false)
@@ -65,6 +69,7 @@ func _run() -> void:
 	var original_id := current_scene.get_instance_id()
 	player = current_scene.get_node("Vampire")
 	hunter = current_scene.get_node("Enemies/PassageHuntress")
+	_freeze_other_enemies(hunter)
 	player.position = hunter.position + Vector2(-35, 0)
 	if not _expect(await _until(func() -> bool: return player.health == 0, 545), "Repeated hits reduce HP to zero"):
 		return
@@ -84,6 +89,60 @@ func _run() -> void:
 	quit(0)
 
 
+func _check_player_input() -> bool:
+	if not await _load(1):
+		return false
+	for enemy in current_scene.get_node("Enemies").get_children():
+		enemy.queue_free()
+	var player: Player = current_scene.get_node("Vampire")
+	await _frames(3)
+	_key(KEY_D, true)
+	await _frames(1)
+	if not _expect(player.velocity.x > 0.0 and player.velocity.x < Player.SPEED, "Running accelerates over several steps"):
+		return false
+	_key(KEY_A, true)
+	await _frames(1)
+	if not _expect(player.sprite.flip_h and player.sprite.frame >= 12 and player.sprite.frame <= 16,
+		"The latest direction wins while reversing (facing %s, frame %d, velocity %s)" % [
+			player._facing, player.sprite.frame, player.velocity.x]):
+		return false
+	_key(KEY_A, false)
+	_key(KEY_D, false)
+	await _frames(2)
+	if not _expect(is_zero_approx(player.velocity.x) and player._animation == "run",
+		"The run pose survives a brief neutral gap at zero speed"):
+		return false
+	_key(KEY_D, true)
+	await _frames(14)
+	_key(KEY_D, false)
+	await _frames(2)
+	if not _expect(player.velocity.x > 0.0 and player.velocity.x < Player.SPEED and player.sprite.frame >= 12,
+		"A short input gap preserves momentum and the run pose"):
+		return false
+	_key(KEY_D, true)
+	await _frames(5)
+	_click(true)
+	await _frames(8)
+	_click(false)
+	if not _expect(is_equal_approx(player.velocity.x, Player.SPEED * Player.ATTACK_MOVE_FACTOR),
+		"A moving vampire slows during the sword swing"):
+		return false
+	if not _expect(await _until(func() -> bool: return player._attack_recovery > 0.0, 24), "Recovery starts after the swing"):
+		return false
+	await _frames(3)
+	_click(true)
+	await _frames(2)
+	_click(false)
+	if not _expect(player._attack_time < 0.0, "The cooldown prevents an immediate second swing"):
+		return false
+	if not _expect(await _until(func() -> bool: return player._attack_time >= 0.0, 7),
+		"A click near the end of the cooldown starts the next swing when ready"):
+		return false
+	_key(KEY_D, false)
+	await _frames(42)
+	return _expect(is_zero_approx(player.velocity.x) and player.sprite.frame < 6, "The vampire settles into idle after stopping")
+
+
 func _check_jump(level_index: int, enemy_name: String, start: Vector2, destination: Vector2) -> bool:
 	if not await _load(level_index):
 		return false
@@ -91,9 +150,7 @@ func _check_jump(level_index: int, enemy_name: String, start: Vector2, destinati
 	var enemy: Enemy = current_scene.get_node("Enemies/" + enemy_name)
 	player.position = destination
 	enemy.position = start
-	for other: Enemy in current_scene.get_node("Enemies").get_children():
-		if other != enemy:
-			other.set_physics_process(false)
+	_freeze_other_enemies(enemy)
 	var rising := func() -> bool: return enemy.velocity.y < -150.0
 	if not _expect(await _until(rising, 130) and player.health == 100,
 		"%s notices the player across terrain and takes off" % enemy_name):
@@ -110,6 +167,8 @@ func _check_knight() -> bool:
 	if not await _load(1):
 		return false
 	var knight: Enemy = current_scene.get_node("Enemies/BridgeKnight")
+	knight._jump_attack_in = 10.0
+	_freeze_other_enemies(knight)
 	var player: Player = current_scene.get_node("Vampire")
 	player.position = knight.position + Vector2(-44, 0)
 	var sword := knight.get_node("Sprite") as Sprite2D
@@ -130,9 +189,15 @@ func _check_knight() -> bool:
 		_click(false)
 		if not _expect(knight.health == remaining, "The sword reduces knight HP to %d" % remaining):
 			return false
-		await _frames(9)
+		await _frames(14)
 	await _frames(48)
 	return _expect(not is_instance_valid(knight), "The defeated knight fades out")
+
+
+func _freeze_other_enemies(active_enemy: Enemy) -> void:
+	for other in active_enemy.get_parent().get_children():
+		if other != active_enemy:
+			other.set_physics_process(false)
 
 
 func _check_patrols(count: int) -> bool:
@@ -167,6 +232,14 @@ func _click(pressed: bool) -> void:
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = pressed
 	Input.parse_input_event(event)
+
+
+func _key(code: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func _until(condition: Callable, limit: int) -> bool:

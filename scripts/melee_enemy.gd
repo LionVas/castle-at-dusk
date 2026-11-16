@@ -5,8 +5,9 @@ const Sound := preload("res://scripts/castle_audio.gd")
 const HitReaction := preload("res://scripts/hit_reaction.gd")
 const TERRAIN_MASK := 1
 const GRAVITY := 1320.0
-const ALERT_REACH := 176.0
+const ALERT_REACH := 206.0
 const ALERT_HEIGHT := 132.0
+const ALERT_DURATION := 1.55
 const STRIKE_HEIGHT := 27.0
 const CHASE_LEASH := 260.0
 const JUMP_LIFT := 492.0
@@ -18,7 +19,7 @@ const HUNTRESS_AIR_RADIUS := 26.0
 const HUNTRESS_LANDING_RADIUS := 34.0
 const KNIGHT_LANDING_RADIUS := 88.0
 const LANDING_HEIGHT := 22.0
-const JUMP_ATTACK_INTERVAL := 2.1
+const JUMP_ATTACK_INTERVAL := 1.65
 const HURT_DURATION := 0.20
 const DEATH_DURATION := 0.8
 
@@ -26,12 +27,12 @@ enum State { GUARD, ATTACK, LAND, HURT, DEFEATED }
 
 @export_range(0.0, 220.0, 1.0) var patrol_radius := 60.0
 @export var patrol_speed := 48.0
-@export var chase_speed := 104.0
+@export var chase_speed := 122.0
 @export var max_health := 50
 @export var attack_damage := 15
 @export var attack_start_reach := 42.0
 @export var strike_reach := 50.0
-@export var recovery := 0.58
+@export var recovery := 0.47
 @export var armored := false
 
 @export_group("Animation")
@@ -58,6 +59,7 @@ var _animation: StringName
 var _animation_time := 0.0
 var _last_seen := Vector2.ZERO
 var _alert_time := 0.0
+var _opening_attack_pending := true
 var _jump_retry := 0.0
 var _jump_goal_x := INF
 var _jump_speed := 0.0
@@ -157,17 +159,20 @@ func take_damage(amount: int) -> void:
 
 func _guard(delta: float) -> void:
 	if _can_detect_player():
+		if _alert_time == 0.0:
+			_opening_attack_pending = true
 		_last_seen = _player.global_position
-		_alert_time = 0.9
+		_alert_time = ALERT_DURATION
 		var distance := _player.global_position.x - global_position.x
 		if absf(distance) > 1.0:
 			_facing = signf(distance)
+		if _try_attack_jump(distance, delta):
+			return
 		if _can_hit_player(attack_start_reach):
 			if _cooldown == 0.0:
 				_state = State.ATTACK
 				_elapsed = 0.0
-			return
-		if _try_attack_jump(distance, delta):
+				_opening_attack_pending = false
 			return
 	if _alert_time > 0.0 and _player_available():
 		_follow(_last_seen, chase_speed, delta)
@@ -218,20 +223,23 @@ func _walk(target_x: float, speed: float, delta: float) -> bool:
 func _try_attack_jump(distance: float, delta: float) -> bool:
 	if _jump_retry > 0.0 or _jump_attack_in > 0.0 or _cooldown > 0.0:
 		return false
-	var leap_range := Vector2(104.0, 152.0) if armored else Vector2(78.0, 124.0)
-	if absf(distance) < leap_range.x or absf(distance) > leap_range.y:
+	var min_range := 76.0 if armored else 60.0
+	var max_range := 176.0 if armored else 156.0
+	if absf(distance) > max_range or (not _opening_attack_pending and absf(distance) < min_range):
 		return false
 	if absf(global_position.y - _player.global_position.y) > LANDING_HEIGHT or not _clear_chest_ray():
 		return false
 	var target := _player.global_position - Vector2(_facing * (40.0 if armored else 27.0), 0.0)
 	_jump_retry = 0.16
-	return _plan_jump(target, delta, false)
+	return _plan_jump(target, delta, false, true)
 
 
-func _plan_jump(target: Vector2, delta: float, uphill: bool) -> bool:
+func _plan_jump(target: Vector2, delta: float, uphill: bool, attack_jump := false) -> bool:
 	var direction := signf(target.x - global_position.x)
 	var directions := [direction] if absf(target.x - global_position.x) >= 12.0 else [-1.0, 1.0]
-	var best_score := _distance_to_target(global_position, target) - 8.0
+	var offsets := [0.0] + LANDING_OFFSETS if attack_jump else LANDING_OFFSETS
+	var best_score := INF if attack_jump else _distance_to_target(global_position, target) - 8.0
+	var attack_radius := KNIGHT_LANDING_RADIUS if armored else HUNTRESS_LANDING_RADIUS
 	var solution := Vector2.INF
 	var solution_speed := 0.0
 	# Plan against the castle. Characters remain solid during the actual jump.
@@ -243,12 +251,15 @@ func _plan_jump(target: Vector2, delta: float, uphill: bool) -> bool:
 	motion.margin = safe_margin
 	var contact := PhysicsTestMotionResult2D.new()
 	for side: float in directions:
-		for offset: float in LANDING_OFFSETS:
+		for offset: float in offsets:
 			var ahead := global_position + Vector2(side * offset, 0.0)
 			if absf(ahead.x - _spawn.x) > CHASE_LEASH:
 				continue
 			var landing := _floor_at(ahead, JUMP_RISE, JUMP_DROP)
 			if not landing.is_finite() or (uphill and landing.y >= global_position.y - 17.0):
+				continue
+			if attack_jump and (absf(landing.y - _last_seen.y) > LANDING_HEIGHT
+					or landing.distance_squared_to(_last_seen) > attack_radius * attack_radius):
 				continue
 			var score := _distance_to_target(landing, target)
 			if score >= best_score or not _has_footing(landing):
@@ -269,9 +280,12 @@ func _plan_jump(target: Vector2, delta: float, uphill: bool) -> bool:
 	_jump_speed = solution_speed
 	_jump_hit_pending = true
 	_jump_attack_in = JUMP_ATTACK_INTERVAL
-	_facing = signf(solution.x - global_position.x)
+	_opening_attack_pending = false
+	if not attack_jump:
+		_facing = signf(solution.x - global_position.x)
 	velocity.y = -JUMP_LIFT
 	_steer_jump(delta)
+	_audio.play_at(global_position, Sound.JUMP, -20.0 if armored else -24.0, 0.78 if armored else 1.08)
 	return true
 
 
@@ -313,7 +327,8 @@ func _steer_jump(delta: float) -> void:
 func _finish_jump(fall_speed: float) -> void:
 	var planned := is_finite(_jump_goal_x)
 	_jump_goal_x = INF
-	_jump_retry = 0.16
+	if planned:
+		_jump_retry = 0.16
 	var ground := _floor_at(global_position, 1.0, 2.0)
 	var strike_ready := _jump_hit_pending
 	_jump_hit_pending = false

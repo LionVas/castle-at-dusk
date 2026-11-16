@@ -44,7 +44,7 @@ func _ready() -> void:
 		_voices.append(voice)
 
 
-func play_at(at: Vector2, clip: String, volume_db: float) -> void:
+func play_at(at: Vector2, clip: String, volume_db: float, pitch_scale := 1.0) -> void:
 	if _voices.is_empty():
 		return
 	var sound := _voices[_next_voice]
@@ -52,5 +52,6 @@ func play_at(at: Vector2, clip: String, volume_db: float) -> void:
 	sound.stop()
 	sound.stream = _clips[clip]
 	sound.volume_db = volume_db
+	sound.pitch_scale = pitch_scale
 	sound.global_position = at
 	sound.play()

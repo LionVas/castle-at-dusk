@@ -15,6 +15,12 @@ func _initialize() -> void:
 func _run() -> void:
 	if not await _check_bodies():
 		return
+	if not await _load(false, 31.0) or not await _takeoff():
+		return
+	if not await _load(true, 44.0) or not await _takeoff():
+		return
+	if not await _check_low_ceiling():
+		return
 	if not await _check_huntress_air_hit():
 		return
 	if not await _check_landing(false, Vector2(29.0, 0.0), 85):
@@ -27,7 +33,7 @@ func _run() -> void:
 		return
 	if not await _check_landing(true, Vector2(62.0, -44.0), 100):
 		return
-	print("Jump combat passed: solid bodies, one aerial hit per leap, narrow landing, wide slam and dodge.")
+	print("Jump combat passed: solid bodies, opening leaps, one aerial hit per leap, narrow landing, wide slam and dodge.")
 	quit(0)
 
 
@@ -67,7 +73,7 @@ func _check_bodies() -> bool:
 		Input.action_press(&"attack")
 		await _frames(17)
 		Input.action_release(&"attack")
-		await _frames(4)
+		await _frames(11)
 	if not _expect(enemy.health == 0 and enemy.collision_layer == 0,
 		"The vampire can hit the huntress at body contact and pass after defeat"):
 		return false
@@ -93,6 +99,22 @@ func _check_huntress_air_hit() -> bool:
 	if not await _land():
 		return false
 	return _expect(player.health == 85, "Landing near the same target does not deal a second hit")
+
+
+func _check_low_ceiling() -> bool:
+	if not await _load(true, 44.0):
+		return false
+	var ceiling := StaticBody2D.new()
+	ceiling.position = enemy.position + Vector2(0.0, -59.0)
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(260.0, 12.0)
+	var collision := CollisionShape2D.new()
+	collision.shape = shape
+	ceiling.add_child(collision)
+	current_scene.add_child(ceiling)
+	await _frames(5)
+	return _expect(enemy._state == Enemy.State.ATTACK and enemy.is_on_floor(),
+		"The knight opens with a ground swing when the ceiling blocks the jump")
 
 
 func _check_landing(armored: bool, offset: Vector2, expected_health: int) -> bool:
@@ -142,6 +164,8 @@ func _load(armored: bool, distance: float) -> bool:
 func _takeoff() -> bool:
 	for _index in range(50):
 		await physics_frame
+		if enemy._state == Enemy.State.ATTACK:
+			return _expect(false, "%s should leap before its first ground swing" % enemy.name)
 		if not enemy.is_on_floor() and enemy.velocity.y < -150.0 and enemy._jump_hit_pending:
 			return _expect(player.health == 100, "The jump begins before the attack hits")
 	return _expect(false, "%s starts an attack jump on a flat corridor" % enemy.name)
