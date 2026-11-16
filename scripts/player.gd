@@ -11,6 +11,8 @@ const AIR_ACCELERATION := 1200.0
 const AIR_BRAKING := 600.0
 const RUN_LINGER := 0.08
 const JUMP_SPEED := 452.0
+const THROW_OFF_SPEED := 290.0
+const THROW_OFF_LIFT := 400.0
 const GRAVITY := 1320.0
 const JUMP_GRACE := 0.10
 const STEP_STRIDE := 56.0
@@ -18,6 +20,7 @@ const MAX_HEALTH := 100
 const DAY_MAX_HEALTH := 85
 const DAY_FEED_HEAL := 8
 const FEED_RANGE := 52.0
+const BLOOD_NOTICE_RANGE := 86.0
 const FEED_DURATION := 0.50
 const FEED_COOLDOWN := 5.0
 const FEED_HEAL_FRACTION := 0.15
@@ -192,6 +195,13 @@ func take_damage(amount: int, direction := 0.0) -> void:
 		_hit_reaction.begin(direction if not is_zero_approx(direction) else float(-_facing))
 		_audio.play_at(global_position, Sound.VAMPIRE_HIT, -17.0)
 		health_changed.emit(health, max_health)
+
+
+func throw_off(direction: float) -> void:
+	_end_feed()
+	velocity = Vector2(direction * THROW_OFF_SPEED, -THROW_OFF_LIFT)
+	_jump_buffer = 0.0
+	_coyote_time = 0.0
 
 
 func _try_start_feed() -> bool:

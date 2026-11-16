@@ -11,6 +11,8 @@ const ALERT_HEIGHT := 132.0
 const ALERT_DURATION := 1.55
 const STRIKE_HEIGHT := 27.0
 const JUMP_LIFT := 492.0
+const SHAKE_JUMP_LIFT := 340.0
+const SHAKE_CLEARANCE := 32.0
 const JUMP_MAX_SPEED := 218.0
 const JUMP_RISE := 70.0
 const JUMP_DROP := 66.0
@@ -22,6 +24,8 @@ const LANDING_HEIGHT := 22.0
 const JUMP_ATTACK_INTERVAL := 1.65
 const HURT_DURATION := 0.20
 const DEATH_DURATION := 0.8
+const BLOOD_PULSE_PERIOD := 0.85
+const BLOOD_PULSE_GROWTH := 0.16
 
 enum State { GUARD, ATTACK, LAND, HURT, DRAINED, DEFEATED }
 
@@ -53,6 +57,8 @@ enum State { GUARD, ATTACK, LAND, HURT, DRAINED, DEFEATED }
 @export var contact_frame := 3
 
 @onready var health := clampi(roundi(max_health * starting_health_ratio), 1, max_health)
+var blood_pulse_scale := 1.0
+var _blood_pulse_phase := 0.0
 var _state := State.GUARD
 var _elapsed := 0.0
 var _cooldown := 0.0
@@ -67,6 +73,8 @@ var _jump_retry := 0.0
 var _jump_goal_x := INF
 var _jump_speed := 0.0
 var _jump_hit_pending := false
+var _jump_hit_player := false
+var _shake_jump_pending := false
 var _jump_attack_in := 0.0
 var _hit_reaction := HitReaction.new()
 
@@ -98,9 +106,13 @@ func _physics_process(delta: float) -> void:
 	_alert_time = maxf(0.0, _alert_time - delta)
 	velocity.x = 0.0
 	var grounded := is_on_floor()
+	var shaking := grounded and (_state == State.GUARD or _state == State.ATTACK) and _shake_rider()
+	if shaking:
+		_state = State.GUARD
+		_elapsed = 0.0
 	match _state:
 		State.GUARD:
-			if grounded:
+			if grounded and not shaking:
 				_guard(delta)
 		State.ATTACK:
 			if _elapsed < _strike_time and _can_hit_player(strike_reach + 18.0):
@@ -133,7 +145,11 @@ func _physics_process(delta: float) -> void:
 	var fall_speed := velocity.y
 	move_and_slide()
 	if not grounded and is_on_floor():
+		if (fall_speed > 0.0 and health > 0 and _state != State.DRAINED and not _jump_hit_player
+				and _player_available() and _is_supported_by(self, _player)):
+			_deal_jump_damage()
 		_finish_jump(fall_speed)
+		_jump_hit_player = false
 	elif _jump_hit_pending and not armored and not is_on_floor():
 		if _try_jump_hit(HUNTRESS_AIR_RADIUS, HUNTRESS_AIR_RADIUS, true):
 			_jump_hit_pending = false
@@ -146,6 +162,7 @@ func take_damage(amount: int) -> void:
 	health = maxi(0, health - amount)
 	queue_redraw()
 	_jump_hit_pending = false
+	_shake_jump_pending = false
 	var away := signf(global_position.x - _player.global_position.x) if is_instance_valid(_player) else 0.0
 	_hit_reaction.begin(away if away != 0.0 else -_facing)
 	if armored:
@@ -178,6 +195,7 @@ func begin_drain() -> bool:
 	_elapsed = 0.0
 	_jump_goal_x = INF
 	_jump_hit_pending = false
+	_shake_jump_pending = false
 	velocity.x = 0.0
 	return true
 
@@ -212,7 +230,55 @@ func _draw() -> void:
 	draw_rect(Rect2(-17, top, 34, 5), Color("1c1320"))
 	draw_rect(Rect2(-16, top + 1, 32.0 * health / max_health, 3), Color("c44d60"))
 	if is_drainable():
-		draw_texture(BLOOD_DROP, Vector2(-6, top - 18))
+		var size := BLOOD_DROP.get_size() * blood_pulse_scale
+		draw_texture_rect(BLOOD_DROP, Rect2(Vector2(0, top - 10) - size * 0.5, size), false)
+
+
+func _process(delta: float) -> void:
+	var next_scale := 1.0
+	if (is_drainable() and _player_available()
+			and global_position.distance_squared_to(_player.global_position) <= Player.BLOOD_NOTICE_RANGE * Player.BLOOD_NOTICE_RANGE):
+		_blood_pulse_phase = fposmod(_blood_pulse_phase + delta * TAU / BLOOD_PULSE_PERIOD, TAU)
+		next_scale += (1.0 - cos(_blood_pulse_phase)) * 0.5 * BLOOD_PULSE_GROWTH
+	else:
+		_blood_pulse_phase = 0.0
+	if next_scale != blood_pulse_scale:
+		blood_pulse_scale = next_scale
+		queue_redraw()
+
+
+func _shake_rider() -> bool:
+	if _shake_jump_pending:
+		_shake_jump_pending = false
+		velocity.y = -SHAKE_JUMP_LIFT
+		_play_takeoff_sound()
+		return true
+	if not _player_available() or not _player.is_on_floor():
+		return false
+	var offset := _player.global_position - global_position
+	if absf(offset.x) > SHAKE_CLEARANCE or offset.y >= 0.0 or offset.y < -60.0:
+		return false
+	if not _is_supported_by(_player, self):
+		return false
+	var direction := signf(offset.x) if absf(offset.x) > 1.0 else _facing
+	if _player.test_move(_player.global_transform, Vector2(direction * SHAKE_CLEARANCE, 0.0)):
+		direction = -direction
+	_player.throw_off(direction)
+	# Give the rider a physics step to move before the enemy follows upward.
+	_shake_jump_pending = true
+	return true
+
+
+func _is_supported_by(body: CharacterBody2D, support: CharacterBody2D) -> bool:
+	var floor_dot := cos(body.floor_max_angle) - 0.001
+	for index in range(body.get_slide_collision_count()):
+		var contact := body.get_slide_collision(index)
+		if contact.get_collider() == support and contact.get_normal().dot(body.up_direction) >= floor_dot:
+			return true
+	# A stationary or snapped body may have no slide contact this frame.
+	var contact := KinematicCollision2D.new()
+	return (body.test_move(body.global_transform, -body.up_direction * 2.0, contact)
+		and contact.get_collider() == support and contact.get_normal().dot(body.up_direction) >= floor_dot)
 
 
 func _guard(delta: float) -> void:
@@ -341,8 +407,12 @@ func _plan_jump(target: Vector2, delta: float, uphill: bool, attack_jump := fals
 		_facing = signf(solution.x - global_position.x)
 	velocity.y = -JUMP_LIFT
 	_steer_jump(delta)
-	_audio.play_at(global_position, Sound.JUMP, -20.0 if armored else -24.0, 0.78 if armored else 1.08)
+	_play_takeoff_sound()
 	return true
+
+
+func _play_takeoff_sound() -> void:
+	_audio.play_at(global_position, Sound.JUMP, -20.0 if armored else -24.0, 0.78 if armored else 1.08)
 
 
 func _distance_to_target(from: Vector2, to: Vector2) -> float:
@@ -389,9 +459,6 @@ func _finish_jump(fall_speed: float) -> void:
 	var strike_ready := _jump_hit_pending
 	_jump_hit_pending = false
 	if not ground.is_finite():
-		# Landing on the vampire's capsule still counts as an aerial hit.
-		if strike_ready and not armored:
-			_try_jump_hit(HUNTRESS_AIR_RADIUS, HUNTRESS_AIR_RADIUS, true)
 		return
 	if planned and _state == State.GUARD and (strike_ready or not armored):
 		_state = State.LAND
@@ -408,7 +475,7 @@ func _finish_jump(fall_speed: float) -> void:
 
 
 func _try_jump_hit(radius: float, height: float, forward_only := false) -> bool:
-	if not _player_available():
+	if _jump_hit_player or not _player_available():
 		return false
 	var offset := _player.global_position - global_position
 	if forward_only:
@@ -418,8 +485,14 @@ func _try_jump_hit(radius: float, height: float, forward_only := false) -> bool:
 		return false
 	if (forward_only and offset.x * _facing < -8.0) or not _clear_chest_ray():
 		return false
-	_player.take_damage(attack_damage, signf(offset.x))
+	_deal_jump_damage()
 	return true
+
+
+func _deal_jump_damage() -> void:
+	var direction := signf(_player.global_position.x - global_position.x)
+	_player.take_damage(attack_damage, direction)
+	_jump_hit_player = true
 
 
 func _play_ground_impact(ground: Vector2) -> void:

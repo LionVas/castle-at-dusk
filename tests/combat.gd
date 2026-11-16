@@ -31,24 +31,26 @@ func _run() -> void:
 		return
 	var player: Player = current_scene.get_node("Vampire")
 	var hunter: Enemy = current_scene.get_node("Enemies/PassageHuntress")
+	var initial_health := player.health
 	hunter._jump_attack_in = 10.0
 	_freeze_other_enemies(hunter)
 	var start := hunter.position.x
 	player.position = hunter.position + Vector2(-96, 0)
 	var sprite: Sprite2D = hunter.get_node("Sprite")
 	var winding_up := func() -> bool: return sprite.texture.resource_path.ends_with("/attack.png")
-	if not _expect(await _until(winding_up, 95) and hunter.position.x < start and player.health == 100,
+	if not _expect(await _until(winding_up, 95) and hunter.position.x < start and player.health == initial_health,
 		"The huntress approaches and winds up before dealing damage"):
 		return
 	player.position = hunter.position + Vector2(35, 0)
 	await _frames(32)
-	if not _expect(player.health == 100, "Moving behind the windup avoids the attack"):
+	if not _expect(player.health == initial_health, "Moving behind the windup avoids the attack"):
 		return
-	if not _expect(await _until(func() -> bool: return player.health < 100, 95),
+	if not _expect(await _until(func() -> bool: return player.health < initial_health, 95),
 		"The next swing can hit the vampire"):
 		return
 	var bar: ProgressBar = current_scene.get_node("HUD/Top/Health/Bar")
-	if not _expect(player.health == 85 and bar.value == 85, "One spear hit deals 15 damage and updates HP"):
+	var after_hit := initial_health - hunter.attack_damage
+	if not _expect(player.health == after_hit and bar.value == after_hit, "One spear hit deals 15 damage and updates HP"):
 		return
 	await _frames(2)
 	if not _expect(player.sprite.rotation > 0.07, "The vampire recoils away from the spear"):
@@ -90,8 +92,8 @@ func _run() -> void:
 		return
 	player = current_scene.get_node("Vampire")
 	bar = current_scene.get_node("HUD/Top/Health/Bar")
-	if not _expect(current_scene.get("chapter") == 1 and player.health == 100 and bar.value == 100,
-		"The same floor restarts with full HP"):
+	if not _expect(current_scene.get("chapter") == 1 and player.health == initial_health and bar.value == initial_health,
+		"The basement restarts with its configured HP"):
 		return
 	print("Combat passed: 44 placements, patrols, pursuit up a step and over a gap, damage and restart.")
 	quit(0)
@@ -164,19 +166,20 @@ func _check_jump(level_index: int, enemy_name: String, start: Vector2, destinati
 		return false
 	var player: Player = current_scene.get_node("Vampire")
 	var enemy: Enemy = current_scene.get_node("Enemies/" + enemy_name)
+	var initial_health := player.health
 	enemy.passive = false
 	player.position = destination
 	enemy.position = start
 	_freeze_other_enemies(enemy)
 	var rising := func() -> bool: return enemy.velocity.y < -150.0
-	if not _expect(await _until(rising, 130) and player.health == 100,
+	if not _expect(await _until(rising, 130) and player.health == initial_health,
 		"%s notices the player across terrain and takes off" % enemy_name):
 		return false
 	var landed := func() -> bool:
 		return enemy.is_on_floor() and absf(enemy.position.y - destination.y) < 1.0 and absf(enemy.position.x - destination.x) < 75.0
 	if not _expect(await _until(landed, 100), "%s lands on the intended platform at %s" % [enemy_name, enemy.position]):
 		return false
-	return _expect(await _until(func() -> bool: return player.health < 100, 110),
+	return _expect(await _until(func() -> bool: return player.health < initial_health, 110),
 		"%s can resume the fight after landing" % enemy_name)
 
 

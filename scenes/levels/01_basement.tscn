@@ -123,6 +123,7 @@ script = ExtResource("1_level")
 objective = "Через камеры и две шахты поднимитесь к караульному крылу."
 world_size = Vector2i(2626, 1050)
 next_level = "res://scenes/levels/02_guard_wing.tscn"
+starting_health = 85
 
 [node name="Ambient" type="CanvasModulate" parent="." unique_id=1824882451]
 color = Color(0.69, 0.74, 0.8, 1)

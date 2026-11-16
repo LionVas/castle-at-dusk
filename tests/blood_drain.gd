@@ -15,6 +15,12 @@ func _run() -> void:
 		return
 	await scene_changed
 	var player: Player = current_scene.get_node("Vampire")
+	var hud := current_scene.get_node("HUD")
+	var icon: TextureProgressBar = hud.get_node("Abilities/Feed/Icon")
+	var start_health := player.health
+	if not _expect(start_health == 85 and hud.health_bar.value == 85 and player.max_health == 100,
+		"The vampire starts the basement wounded"):
+		return
 	var tutorial: Enemy = current_scene.get_node("Enemies/CellHuntress")
 	var hunter: Enemy = current_scene.get_node("Enemies/PassageHuntress")
 	var knight: Enemy = current_scene.get_node("Enemies/ServiceKnight")
@@ -28,20 +34,26 @@ func _run() -> void:
 	if not _expect(hunter.is_drainable() and knight.is_drainable(), "A huntress at 24 HP and a knight at 22 HP qualify"):
 		return
 	await _frames(7)
+	if not _expect(tutorial.blood_pulse_scale == 1.0 and icon.scale == Vector2.ONE, "The drops stay still at spawn outside the hint radius"):
+		return
+	player.position = tutorial.position - Vector2(69.0, 0.0)
+	await _frames(5)
+	if not _expect(tutorial.blood_pulse_scale > 1.0 and icon.scale.x > 1.0,
+		"Both drops start pulsing before the vampire enters feeding range"):
+		return
 	await _press_feed()
 	if not _expect(not tutorial.is_being_drained(), "Right-click out of range does nothing"):
 		return
 	player.position = tutorial.position - Vector2(32, 0)
 	await _frames(90)
-	if not _expect(player.health == 100 and tutorial.health == 25, "The nearby tutorial huntress stays passive"):
+	if not _expect(player.health == start_health and tutorial.health == 25, "The nearby tutorial huntress stays passive"):
 		return
 	player.position = tutorial.position - Vector2(32, 0)
 	await _frames(2)
-	player.take_damage(35)
 	player.velocity.x = 96.0
 	await _press_feed()
 	if not _expect(tutorial.is_being_drained() and player._feed_target == tutorial
-		and player.health == 65 and is_zero_approx(player.velocity.x), "Right-click stops the player and starts the channel"):
+		and player.health == start_health and is_zero_approx(player.velocity.x), "Right-click stops the player and starts the channel"):
 		return
 	var channel_x := player.position.x
 	Input.action_press(&"move_right")
@@ -55,15 +67,15 @@ func _run() -> void:
 		return
 	await _press_feed()
 	await _frames(30)
-	var healed_health := 63 + roundi(Player.MAX_HEALTH * Player.FEED_HEAL_FRACTION)
+	var healed_health := mini(Player.MAX_HEALTH, start_health - 2 + roundi(Player.MAX_HEALTH * Player.FEED_HEAL_FRACTION))
 	if not _expect(tutorial.health == 0 and tutorial.collision_layer == 0 and player.health == healed_health
 		and player.feed_cooldown_remaining > Player.FEED_COOLDOWN - 0.1,
 		"Completion defeats the target, restores the configured HP and starts the cooldown"):
 		return
-	var hud := current_scene.get_node("HUD")
-	var icon: TextureProgressBar = hud.get_node("Abilities/Feed/Icon")
 	var first_fill := icon.value
 	if not _expect(first_fill < 0.08, "The feeding icon darkens at the start of cooldown"):
+		return
+	if not _expect(icon.scale == Vector2.ONE, "The feeding icon stops pulsing when the nearby enemy is defeated"):
 		return
 
 	hunter.position = tutorial.position + Vector2(2, 0)
@@ -90,7 +102,8 @@ func _run() -> void:
 	await scene_changed
 	player = current_scene.get_node("Vampire")
 	var health_bar: ProgressBar = current_scene.get_node("HUD/Top/Health/Bar")
-	if not _expect(current_scene.get("chapter") == 2 and player.health == healed_health and health_bar.value == healed_health
+	var day_entry_health := mini(healed_health, Player.DAY_MAX_HEALTH)
+	if not _expect(current_scene.get("chapter") == 2 and player.health == day_entry_health and health_bar.value == day_entry_health
 		and health_bar.max_value == Player.DAY_MAX_HEALTH
 		and absf(player.feed_cooldown_remaining - remaining) < 0.12,
 		"The exit preserves HP and cooldown and applies daylight on the floor with windows"):

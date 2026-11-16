@@ -1,6 +1,8 @@
 extends SceneTree
 
-const LEVEL := "res://scenes/levels/02_guard_wing.tscn"
+const VAMPIRE_SCENE := preload("res://scenes/player/vampire.tscn")
+const HUNTRESS_SCENE := preload("res://scenes/enemies/huntress.tscn")
+const KNIGHT_SCENE := preload("res://scenes/enemies/terrible_knight.tscn")
 const Player := preload("res://scripts/player.gd")
 const Enemy := preload("res://scripts/melee_enemy.gd")
 
@@ -13,11 +15,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var clock := root.get_node("CastleClock")
-	clock.set_process(false)
-	clock.set("night", 1.0)
 	if not await _check_bodies():
 		return
+	for armored: bool in [false, true]:
+		if not await _check_body_landing(armored) or not await _check_throw_off(armored):
+			return
 	if not await _load(false, 31.0) or not await _takeoff():
 		return
 	if not await _load(true, 44.0) or not await _takeoff():
@@ -25,6 +27,8 @@ func _run() -> void:
 	if not await _check_low_ceiling():
 		return
 	if not await _check_huntress_air_hit():
+		return
+	if not await _check_huntress_air_hit(true):
 		return
 	if not await _check_landing(false, Vector2(29.0, 0.0), 85):
 		return
@@ -36,7 +40,7 @@ func _run() -> void:
 		return
 	if not await _check_landing(true, Vector2(62.0, -44.0), 100):
 		return
-	print("Jump combat passed: solid bodies, opening leaps, one aerial hit per leap, narrow landing, wide slam and dodge.")
+	print("Jump combat passed: solid bodies, direct landings, rider throws, opening leaps, narrow landing, wide slam and dodge.")
 	quit(0)
 
 
@@ -62,7 +66,7 @@ func _check_bodies() -> bool:
 	player.position = enemy.position - Vector2(20.0, 0.0)
 	player.velocity = Vector2.ZERO
 
-	var knight: Enemy = load("res://scenes/enemies/terrible_knight.tscn").instantiate()
+	var knight: Enemy = KNIGHT_SCENE.instantiate()
 	knight.position = enemy.position + Vector2(85.0, 0.0)
 	enemy.get_parent().add_child(knight)
 	knight.set_physics_process(false)
@@ -88,7 +92,37 @@ func _check_bodies() -> bool:
 	return _expect(player.position.x > enemy.position.x + 20.0, "The defeated huntress no longer blocks movement")
 
 
-func _check_huntress_air_hit() -> bool:
+func _check_body_landing(armored: bool) -> bool:
+	if not await _load(armored, 0.0, 0.0, 145.0):
+		return false
+	enemy.passive = true
+	if not await _land():
+		return false
+	var expected := Player.MAX_HEALTH - enemy.attack_damage
+	if not _expect(player.health == expected, "%s lands (player %s, enemy %s, remaining HP %d, contacts %d)" % [
+		enemy.name, player.position, enemy.position, player.health, enemy.get_slide_collision_count()]):
+		return false
+	await _frames(12)
+	return _expect(player.health == expected, "Standing on the vampire does not repeat landing damage")
+
+
+func _check_throw_off(armored: bool) -> bool:
+	if not await _load(armored, 0.0, 105.0):
+		return false
+	enemy.passive = true
+	enemy.patrol_radius = 0.0
+	for _frame in range(65):
+		await physics_frame
+		if enemy.velocity.y < -160.0:
+			if not _expect(player.velocity.y < 0.0, "%s jumps and launches the rider" % enemy.name):
+				return false
+			await _frames(15)
+			return _expect(absf(player.position.x - enemy.position.x) > 30.0 and player.health == Player.MAX_HEALTH,
+				"The rider is thrown clear without taking contact damage")
+	return _expect(false, "%s should jump when the vampire lands on its head" % enemy.name)
+
+
+func _check_huntress_air_hit(lands_on_player := false) -> bool:
 	if not await _load(false, 101.0) or not await _takeoff():
 		return false
 	if not await _descend(120.0):
@@ -99,8 +133,11 @@ func _check_huntress_air_hit() -> bool:
 	if not _expect(not enemy.is_on_floor() and player.health == 85,
 		"The huntress deals damage during a leap"):
 		return false
-	player.position = Vector2(enemy._jump_goal_x + 29.0, 440.0)
+	var landing_offset := 0.0 if lands_on_player else 29.0
+	player.position = Vector2(enemy._jump_goal_x + landing_offset, 440.0)
 	if not await _land():
+		return false
+	if lands_on_player and not _expect(enemy._is_supported_by(enemy, player), "The huntress lands directly on the vampire"):
 		return false
 	return _expect(player.health == 85, "Landing near the same target does not deal a second hit")
 
@@ -149,19 +186,25 @@ func _check_landing(armored: bool, offset: Vector2, expected_health: int) -> boo
 	return true
 
 
-func _load(armored: bool, distance: float) -> bool:
-	if not _expect(change_scene_to_file(LEVEL) == OK, "Load the guard wing"):
+func _load(armored: bool, distance: float, player_drop := 0.0, enemy_drop := 0.0) -> bool:
+	var arena := Node2D.new()
+	var floor := StaticBody2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(1280, 50)
+	var collision := CollisionShape2D.new()
+	collision.shape = shape
+	floor.position = Vector2(500, 465)
+	floor.add_child(collision)
+	arena.add_child(floor)
+	player = VAMPIRE_SCENE.instantiate()
+	player.position = Vector2(270.0 + distance, 440.0 - player_drop)
+	arena.add_child(player)
+	enemy = (KNIGHT_SCENE if armored else HUNTRESS_SCENE).instantiate()
+	enemy.position = Vector2(270.0, 440.0 - enemy_drop)
+	arena.add_child(enemy)
+	if not _expect(change_scene_to_node(arena) == OK, "Load the jump test arena"):
 		return false
 	await scene_changed
-	player = current_scene.get_node("Vampire")
-	var enemy_name := "BridgeKnight" if armored else "CorridorHuntress"
-	enemy = current_scene.get_node("Enemies/" + enemy_name)
-	for other in enemy.get_parent().get_children():
-		if other != enemy:
-			other.queue_free()
-	enemy.position = Vector2(270.0, 440.0)
-	enemy._spawn = enemy.position
-	player.position = enemy.position + Vector2(distance, 0.0)
 	return true
 
 

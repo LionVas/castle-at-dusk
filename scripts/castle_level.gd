@@ -9,10 +9,11 @@ const Player := preload("res://scripts/player.gd")
 @export var world_size := Vector2i(1780, 1050)
 @export_file("*.tscn") var next_level: String
 @export var has_windows := false
+@export_range(1, Player.MAX_HEALTH, 1) var starting_health := Player.MAX_HEALTH
 
 var finished := false
 var _changing_scene := false
-var _entry_health := Player.MAX_HEALTH
+var _entry_health := 0
 var _entry_feed_cooldown := 0.0
 var _show_daylight_hint := false
 
@@ -21,7 +22,7 @@ var _show_daylight_hint := false
 
 
 func _ready() -> void:
-	player.health = _entry_health
+	player.health = _entry_health if _entry_health > 0 else starting_health
 	player.feed_cooldown_remaining = _entry_feed_cooldown
 	var camera: Camera2D = player.get_node("Camera2D")
 	camera.limit_left = 0
