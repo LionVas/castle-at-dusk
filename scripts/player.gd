@@ -112,7 +112,7 @@ func take_damage(amount: int, direction := 0.0) -> void:
 	if remaining != health:
 		health = remaining
 		_hit_reaction.begin(direction if not is_zero_approx(direction) else float(-_facing))
-		_audio.play_at(global_position, Sound.VAMPIRE_HIT, -15.0)
+		_audio.play_at(global_position, Sound.VAMPIRE_HIT, -17.0)
 		health_changed.emit(health, MAX_HEALTH)
 
 

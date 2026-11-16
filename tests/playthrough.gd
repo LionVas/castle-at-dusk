@@ -33,6 +33,7 @@ func _run() -> void:
 		return
 	# A missed jump should bring the player back to the start of the same scene.
 	basement = current_scene
+	_clear_route(basement)
 	Input.action_press(&"move_right")
 	for _frame in range(180):
 		await process_frame
@@ -71,6 +72,7 @@ func _run() -> void:
 
 
 func _cross_level(level: Node, chapter: int) -> bool:
+	_clear_route(level)
 	var body: CharacterBody2D = level.get_node("Vampire")
 	var jumps: Array = JUMPS[chapter]
 	var next_jump := 0
@@ -99,6 +101,12 @@ func _cross_level(level: Node, chapter: int) -> bool:
 	Input.action_release(&"move_right")
 	Input.action_release(&"jump")
 	return _check(false, "Stuck in chapter %d at %s (jump %d of %d)" % [chapter, body.position, next_jump, jumps.size()])
+
+
+func _clear_route(level: Node) -> void:
+	# The recorded jump schedule exercises the level geometry.
+	for enemy in level.get_node("Enemies").get_children():
+		enemy.queue_free()
 
 
 func _check_windows(level: Node, clock: Node) -> bool:

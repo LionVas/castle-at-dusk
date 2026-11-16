@@ -1,0 +1,175 @@
+extends SceneTree
+
+const LEVEL := "res://scenes/levels/02_guard_wing.tscn"
+const Player := preload("res://scripts/player.gd")
+const Enemy := preload("res://scripts/melee_enemy.gd")
+
+var player: Player
+var enemy: Enemy
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	if not await _check_bodies():
+		return
+	if not await _check_huntress_air_hit():
+		return
+	if not await _check_landing(false, Vector2(29.0, 0.0), 85):
+		return
+	if not await _check_landing(false, Vector2(42.0, 0.0), 100):
+		return
+	if not await _check_landing(true, Vector2(80.0, 0.0), 75):
+		return
+	if not await _check_landing(true, Vector2(95.0, 0.0), 100):
+		return
+	if not await _check_landing(true, Vector2(62.0, -44.0), 100):
+		return
+	print("Jump combat passed: solid bodies, one aerial hit per leap, narrow landing, wide slam and dodge.")
+	quit(0)
+
+
+func _check_bodies() -> bool:
+	if not await _load(false, -49.0):
+		return false
+	enemy.set_physics_process(false)
+	Input.action_press(&"move_right")
+	await _frames(28)
+	Input.action_release(&"move_right")
+	var body_contact := player.get_last_slide_collision()
+	if not _expect(body_contact != null and body_contact.get_collider() == enemy,
+		"The vampire's walk is blocked by the living huntress"):
+		return false
+	Input.action_press(&"move_right")
+	Input.action_press(&"jump")
+	await _frames(21)
+	Input.action_release(&"jump")
+	Input.action_release(&"move_right")
+	if not _expect(player.position.x > enemy.position.x + 19.0 and enemy.health == 50,
+		"A jump clears the living huntress"):
+		return false
+	player.position = enemy.position - Vector2(20.0, 0.0)
+	player.velocity = Vector2.ZERO
+
+	var knight: Enemy = load("res://scenes/enemies/terrible_knight.tscn").instantiate()
+	knight.position = enemy.position + Vector2(85.0, 0.0)
+	enemy.get_parent().add_child(knight)
+	knight.set_physics_process(false)
+	await _frames(3)
+	body_contact = knight.move_and_collide(Vector2(-90.0, 0.0))
+	if not _expect(body_contact != null and body_contact.get_collider() == enemy,
+		"The knight's body is blocked by the huntress"):
+		return false
+
+	for _strike in range(2):
+		Input.action_press(&"attack")
+		await _frames(17)
+		Input.action_release(&"attack")
+		await _frames(4)
+	if not _expect(enemy.health == 0 and enemy.collision_layer == 0,
+		"The vampire can hit the huntress at body contact and pass after defeat"):
+		return false
+	knight.queue_free()
+	Input.action_press(&"move_right")
+	await _frames(23)
+	Input.action_release(&"move_right")
+	return _expect(player.position.x > enemy.position.x + 20.0, "The defeated huntress no longer blocks movement")
+
+
+func _check_huntress_air_hit() -> bool:
+	if not await _load(false, 101.0) or not await _takeoff():
+		return false
+	if not await _descend(120.0):
+		return false
+	player.position = enemy.position + Vector2(24.0, 17.0)
+	player.velocity = Vector2.ZERO
+	await _frames(2)
+	if not _expect(not enemy.is_on_floor() and player.health == 85,
+		"The huntress deals damage during a leap"):
+		return false
+	player.position = Vector2(enemy._jump_goal_x + 29.0, 440.0)
+	if not await _land():
+		return false
+	return _expect(player.health == 85, "Landing near the same target does not deal a second hit")
+
+
+func _check_landing(armored: bool, offset: Vector2, expected_health: int) -> bool:
+	if not await _load(armored, 131.0 if armored else 101.0) or not await _takeoff():
+		return false
+	var goal := enemy._jump_goal_x
+	if not await _descend(330.0):
+		return false
+	player.position = Vector2(goal, 440.0) + offset
+	player.velocity = Vector2.ZERO
+	if not await _land():
+		return false
+	if not _expect(player.health == expected_health,
+		"Expected %d HP after %s lands near %s, got %d" % [expected_health, enemy.name, offset, player.health]):
+		return false
+	if armored:
+		var impact := enemy.get_node_or_null("KnightGroundImpact") as Sprite2D
+		if not _expect(impact != null and impact.texture == enemy.ground_impact_texture
+			and impact.global_position.distance_to(enemy.global_position) < 2.0,
+			"The knight spawns the asset impact on the landing point even on a miss"):
+			return false
+		await _frames(12)
+		if not _expect(impact.frame > 0, "The impact advances through its sprite frames"):
+			return false
+		await _frames(29)
+		if not _expect(not is_instance_valid(impact), "The impact leaves the scene after playback"):
+			return false
+	return true
+
+
+func _load(armored: bool, distance: float) -> bool:
+	if not _expect(change_scene_to_file(LEVEL) == OK, "Load the guard wing"):
+		return false
+	await scene_changed
+	player = current_scene.get_node("Vampire")
+	var enemy_name := "BridgeKnight" if armored else "CorridorHuntress"
+	enemy = current_scene.get_node("Enemies/" + enemy_name)
+	for other in enemy.get_parent().get_children():
+		if other != enemy:
+			other.queue_free()
+	enemy.position = Vector2(270.0, 440.0)
+	enemy._spawn = enemy.position
+	player.position = enemy.position + Vector2(distance, 0.0)
+	return true
+
+
+func _takeoff() -> bool:
+	for _index in range(50):
+		await physics_frame
+		if not enemy.is_on_floor() and enemy.velocity.y < -150.0 and enemy._jump_hit_pending:
+			return _expect(player.health == 100, "The jump begins before the attack hits")
+	return _expect(false, "%s starts an attack jump on a flat corridor" % enemy.name)
+
+
+func _land() -> bool:
+	for _index in range(50):
+		await physics_frame
+		if enemy.is_on_floor():
+			return true
+	return _expect(false, "%s lands after the jump" % enemy.name)
+
+
+func _descend(speed: float) -> bool:
+	for _index in range(55):
+		await physics_frame
+		if enemy.velocity.y >= speed:
+			return true
+	return _expect(false, "%s descends at %s before landing" % [enemy.name, speed])
+
+
+func _frames(count: int) -> void:
+	for _index in range(count):
+		await physics_frame
+
+
+func _expect(condition: bool, message: String) -> bool:
+	if not condition:
+		printerr("FAIL: ", message)
+		quit(1)
+	return condition

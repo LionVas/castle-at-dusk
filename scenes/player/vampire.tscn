@@ -13,7 +13,8 @@ size = Vector2(42, 30)
 [node name="Vampire" type="CharacterBody2D" groups=["player"]]
 z_index = 5
 collision_layer = 2
-collision_mask = 1
+collision_mask = 5
+platform_floor_layers = 1
 floor_snap_length = 12.0
 floor_constant_speed = true
 script = ExtResource("1_player")

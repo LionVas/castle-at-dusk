@@ -14,10 +14,15 @@ const JUMP_MAX_SPEED := 218.0
 const JUMP_RISE := 70.0
 const JUMP_DROP := 66.0
 const LANDING_OFFSETS := [26.0, 42.0, 58.0, 74.0, 90.0, 106.0, 122.0, 138.0, 156.0]
+const HUNTRESS_AIR_RADIUS := 26.0
+const HUNTRESS_LANDING_RADIUS := 34.0
+const KNIGHT_LANDING_RADIUS := 88.0
+const LANDING_HEIGHT := 22.0
+const JUMP_ATTACK_INTERVAL := 2.1
 const HURT_DURATION := 0.20
 const DEATH_DURATION := 0.8
 
-enum State { GUARD, ATTACK, HURT, DEFEATED }
+enum State { GUARD, ATTACK, LAND, HURT, DEFEATED }
 
 @export_range(0.0, 220.0, 1.0) var patrol_radius := 60.0
 @export var patrol_speed := 48.0
@@ -37,6 +42,8 @@ enum State { GUARD, ATTACK, HURT, DEFEATED }
 @export var death_texture: Texture2D
 @export var jump_texture: Texture2D
 @export var fall_texture: Texture2D
+@export var jump_attack_texture: Texture2D
+@export var ground_impact_texture: Texture2D
 @export var frame_width := 150.0
 @export var attack_fps := 12.0
 @export var contact_frame := 3
@@ -54,6 +61,8 @@ var _alert_time := 0.0
 var _jump_retry := 0.0
 var _jump_goal_x := INF
 var _jump_speed := 0.0
+var _jump_hit_pending := false
+var _jump_attack_in := 0.0
 var _hit_reaction := HitReaction.new()
 
 @onready var _spawn := global_position
@@ -71,6 +80,7 @@ var _hit_reaction := HitReaction.new()
 	&"death": death_texture,
 	&"jump": jump_texture,
 	&"fall": fall_texture if fall_texture != null else jump_texture,
+	&"jump_attack": jump_attack_texture if jump_attack_texture != null else attack_texture,
 }
 
 
@@ -79,6 +89,7 @@ func _physics_process(delta: float) -> void:
 	_elapsed += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_jump_retry = maxf(0.0, _jump_retry - delta)
+	_jump_attack_in = maxf(0.0, _jump_attack_in - delta)
 	_alert_time = maxf(0.0, _alert_time - delta)
 	velocity.x = 0.0
 	var grounded := is_on_floor()
@@ -93,6 +104,9 @@ func _physics_process(delta: float) -> void:
 			if _elapsed >= _attack_duration:
 				_state = State.GUARD
 				_cooldown = recovery
+		State.LAND:
+			if _elapsed >= (0.40 if armored else 0.22):
+				_state = State.GUARD
 		State.HURT:
 			if _elapsed >= HURT_DURATION:
 				_state = State.GUARD
@@ -110,10 +124,10 @@ func _physics_process(delta: float) -> void:
 	var fall_speed := velocity.y
 	move_and_slide()
 	if not grounded and is_on_floor():
-		_jump_goal_x = INF
-		_jump_retry = 0.16
-		if fall_speed > 160.0:
-			_audio.play_at(global_position, Sound.LANDING, -29.0)
+		_finish_jump(fall_speed)
+	elif _jump_hit_pending and not armored and not is_on_floor():
+		if _try_jump_hit(HUNTRESS_AIR_RADIUS, HUNTRESS_AIR_RADIUS, true):
+			_jump_hit_pending = false
 	_animate(delta)
 
 
@@ -121,6 +135,7 @@ func take_damage(amount: int) -> void:
 	if health == 0 or amount <= 0:
 		return
 	health = maxi(0, health - amount)
+	_jump_hit_pending = false
 	var away := signf(global_position.x - _player.global_position.x) if is_instance_valid(_player) else 0.0
 	_hit_reaction.begin(away if away != 0.0 else -_facing)
 	if armored:
@@ -134,6 +149,7 @@ func take_damage(amount: int) -> void:
 	if health == 0:
 		_state = State.DEFEATED
 		set_deferred("collision_layer", 0)
+		set_deferred("collision_mask", TERRAIN_MASK)
 	else:
 		_state = State.HURT
 		_cooldown = maxf(_cooldown, HURT_DURATION + 0.12)
@@ -150,6 +166,8 @@ func _guard(delta: float) -> void:
 			if _cooldown == 0.0:
 				_state = State.ATTACK
 				_elapsed = 0.0
+			return
+		if _try_attack_jump(distance, delta):
 			return
 	if _alert_time > 0.0 and _player_available():
 		_follow(_last_seen, chase_speed, delta)
@@ -197,12 +215,33 @@ func _walk(target_x: float, speed: float, delta: float) -> bool:
 	return true
 
 
+func _try_attack_jump(distance: float, delta: float) -> bool:
+	if _jump_retry > 0.0 or _jump_attack_in > 0.0 or _cooldown > 0.0:
+		return false
+	var leap_range := Vector2(104.0, 152.0) if armored else Vector2(78.0, 124.0)
+	if absf(distance) < leap_range.x or absf(distance) > leap_range.y:
+		return false
+	if absf(global_position.y - _player.global_position.y) > LANDING_HEIGHT or not _clear_chest_ray():
+		return false
+	var target := _player.global_position - Vector2(_facing * (40.0 if armored else 27.0), 0.0)
+	_jump_retry = 0.16
+	return _plan_jump(target, delta, false)
+
+
 func _plan_jump(target: Vector2, delta: float, uphill: bool) -> bool:
 	var direction := signf(target.x - global_position.x)
 	var directions := [direction] if absf(target.x - global_position.x) >= 12.0 else [-1.0, 1.0]
 	var best_score := _distance_to_target(global_position, target) - 8.0
 	var solution := Vector2.INF
 	var solution_speed := 0.0
+	# Plan against the castle. Characters remain solid during the actual jump.
+	var motion := PhysicsTestMotionParameters2D.new()
+	var excluded: Array[RID] = [_player.get_rid()]
+	for enemy: CharacterBody2D in get_tree().get_nodes_in_group(&"enemies"):
+		excluded.append(enemy.get_rid())
+	motion.exclude_bodies = excluded
+	motion.margin = safe_margin
+	var contact := PhysicsTestMotionResult2D.new()
 	for side: float in directions:
 		for offset: float in LANDING_OFFSETS:
 			var ahead := global_position + Vector2(side * offset, 0.0)
@@ -217,7 +256,9 @@ func _plan_jump(target: Vector2, delta: float, uphill: bool) -> bool:
 			var height_change := landing.y - global_position.y
 			var flight_time := (JUMP_LIFT + sqrt(JUMP_LIFT * JUMP_LIFT + 2.0 * GRAVITY * height_change)) / GRAVITY
 			var horizontal_speed := offset / maxf(flight_time - delta, delta)
-			if horizontal_speed > JUMP_MAX_SPEED or not _jump_path_clear(landing, horizontal_speed, flight_time, delta):
+			if horizontal_speed > JUMP_MAX_SPEED:
+				continue
+			if not _jump_path_clear(landing, horizontal_speed, flight_time, delta, motion, contact):
 				continue
 			best_score = score
 			solution = landing
@@ -226,6 +267,8 @@ func _plan_jump(target: Vector2, delta: float, uphill: bool) -> bool:
 		return false
 	_jump_goal_x = solution.x
 	_jump_speed = solution_speed
+	_jump_hit_pending = true
+	_jump_attack_in = JUMP_ATTACK_INTERVAL
 	_facing = signf(solution.x - global_position.x)
 	velocity.y = -JUMP_LIFT
 	_steer_jump(delta)
@@ -244,18 +287,20 @@ func _has_footing(landing: Vector2) -> bool:
 	return true
 
 
-func _jump_path_clear(landing: Vector2, speed: float, flight_time: float, delta: float) -> bool:
+func _jump_path_clear(landing: Vector2, speed: float, flight_time: float, delta: float,
+		motion: PhysicsTestMotionParameters2D, contact: PhysicsTestMotionResult2D) -> bool:
 	# Repeat the physics steps without moving, using the enemy's actual collision shape.
 	var simulated := global_transform
 	var vertical_speed := -JUMP_LIFT
-	var contact := KinematicCollision2D.new()
 	for _frame in range(ceili((flight_time + 0.10) / delta)):
 		var horizontal := clampf(landing.x - simulated.origin.x, -speed * delta, speed * delta)
 		var step := Vector2(horizontal, vertical_speed * delta)
-		if test_move(simulated, step, contact):
+		motion.from = simulated
+		motion.motion = step
+		if PhysicsServer2D.body_test_motion(get_rid(), motion, contact):
 			var position_at_hit := simulated.origin + contact.get_travel()
 			var at_landing := absf(position_at_hit.x - landing.x) < 14.0 and absf(position_at_hit.y - landing.y) < 9.0
-			return step.y > 0.0 and contact.get_normal().y <= -0.70 and at_landing
+			return step.y > 0.0 and contact.get_collision_normal().y <= -0.70 and at_landing
 		simulated.origin += step
 		vertical_speed += GRAVITY * delta
 	return false
@@ -263,6 +308,67 @@ func _jump_path_clear(landing: Vector2, speed: float, flight_time: float, delta:
 
 func _steer_jump(delta: float) -> void:
 	velocity.x = clampf((_jump_goal_x - global_position.x) / delta, -_jump_speed, _jump_speed)
+
+
+func _finish_jump(fall_speed: float) -> void:
+	var planned := is_finite(_jump_goal_x)
+	_jump_goal_x = INF
+	_jump_retry = 0.16
+	var ground := _floor_at(global_position, 1.0, 2.0)
+	var strike_ready := _jump_hit_pending
+	_jump_hit_pending = false
+	if not ground.is_finite():
+		# Landing on the vampire's capsule still counts as an aerial hit.
+		if strike_ready and not armored:
+			_try_jump_hit(HUNTRESS_AIR_RADIUS, HUNTRESS_AIR_RADIUS, true)
+		return
+	if planned and _state == State.GUARD and (strike_ready or not armored):
+		_state = State.LAND
+		_elapsed = 0.0
+		_cooldown = recovery
+		if strike_ready:
+			if armored:
+				_play_ground_impact(ground)
+				_try_jump_hit(KNIGHT_LANDING_RADIUS, LANDING_HEIGHT)
+				return
+			_try_jump_hit(HUNTRESS_LANDING_RADIUS, LANDING_HEIGHT)
+	if fall_speed > 160.0:
+		_audio.play_at(global_position, Sound.LANDING, -29.0)
+
+
+func _try_jump_hit(radius: float, height: float, forward_only := false) -> bool:
+	if not _player_available():
+		return false
+	var offset := _player.global_position - global_position
+	if forward_only:
+		# Aim the diving spear below the huntress's chest.
+		offset.y -= 14.0
+	if absf(offset.y) > height or offset.length_squared() > radius * radius:
+		return false
+	if (forward_only and offset.x * _facing < -8.0) or not _clear_chest_ray():
+		return false
+	_player.take_damage(attack_damage, signf(offset.x))
+	return true
+
+
+func _play_ground_impact(ground: Vector2) -> void:
+	_audio.play_at(ground, Sound.KNIGHT_LANDING, -16.0)
+	var impact := Sprite2D.new()
+	impact.name = "KnightGroundImpact"
+	impact.texture = ground_impact_texture
+	impact.hframes = 9
+	impact.offset.y = -37.0
+	impact.scale = Vector2(KNIGHT_LANDING_RADIUS * 2.0 / 112.0, 0.53)
+	impact.modulate = Color(0.90, 0.79, 0.69, 0.92)
+	impact.top_level = true
+	impact.z_as_relative = false
+	impact.z_index = 3
+	add_child(impact, true)
+	impact.global_position = ground
+	var animation := impact.create_tween()
+	animation.tween_property(impact, "frame", 8, 0.44)
+	animation.tween_property(impact, "modulate:a", 0.0, 0.15)
+	animation.tween_callback(impact.queue_free)
 
 
 func _floor_at(at: Vector2, rise: float, drop: float) -> Vector2:
@@ -325,10 +431,15 @@ func _animate(delta: float) -> void:
 	if not is_on_floor() and jump_texture != null:
 		animation = &"jump" if velocity.y < 0.0 else &"fall"
 		fps = 10.0
+		if _jump_hit_pending and velocity.y >= 0.0:
+			animation = &"jump_attack"
+			fps = 12.0
 	match _state:
 		State.ATTACK:
 			animation = &"attack"
 			fps = attack_fps
+		State.LAND:
+			animation = &"jump_attack"
 		State.HURT:
 			animation = &"hurt"
 			fps = 15.0
@@ -349,6 +460,8 @@ func _animate(delta: float) -> void:
 	_animation_time += delta
 	var time := _elapsed if _state != State.GUARD else _animation_time
 	var frame := floori(time * fps)
+	if _state == State.LAND:
+		frame = 2
 	var loop := animation == &"idle" or animation == &"run"
 	_sprite.frame = frame % _sprite.hframes if loop else mini(frame, _sprite.hframes - 1)
 	_sprite.flip_h = _facing < 0.0

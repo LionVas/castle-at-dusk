@@ -4,11 +4,12 @@ const AUDIO_DIR := "res://assets/game/audio/"
 const DUNGEON := "dungeon.ogg"
 const JUMP := "jump.ogg"
 const LANDING := "landing.wav"
-const ARMOR_HIT := "armor_plate_hit.wav"
+const ARMOR_HIT := "armor_plate_hit.ogg"
+const KNIGHT_LANDING := "knight_landing.wav"
 const BLADE_CLASH := "blade_clash.wav"
 const HEAVY_SWING := "swing_heavy.wav"
 const LIGHT_SWINGS := ["swing_light_1.wav", "swing_light_2.wav"]
-const VAMPIRE_HIT := "vampire_hit.ogg"
+const VAMPIRE_HIT := "vampire_hit.wav"
 const HUNTRESS_HURT := "huntress_hurt.wav"
 const HUNTRESS_DEFEAT := "huntress_defeat.wav"
 const STEPS := ["step_1.ogg", "step_2.ogg"]
@@ -22,7 +23,10 @@ var _next_voice := 0
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	var clips := [JUMP, LANDING, ARMOR_HIT, BLADE_CLASH, HEAVY_SWING, VAMPIRE_HIT, HUNTRESS_HURT, HUNTRESS_DEFEAT]
+	var clips := [
+		JUMP, LANDING, ARMOR_HIT, KNIGHT_LANDING, BLADE_CLASH, HEAVY_SWING,
+		VAMPIRE_HIT, HUNTRESS_HURT, HUNTRESS_DEFEAT,
+	]
 	for clip: String in clips + LIGHT_SWINGS + STEPS:
 		_clips[clip] = load(AUDIO_DIR + clip) as AudioStream
 	var ambience := AudioStreamPlayer.new()
