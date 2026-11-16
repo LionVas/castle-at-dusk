@@ -10,6 +10,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var clock := root.get_node("CastleClock")
 	if not _expect(change_scene_to_file(BASEMENT) == OK, "Load the basement"):
 		return
 	await scene_changed
@@ -54,22 +55,33 @@ func _run() -> void:
 		return
 	await _press_feed()
 	await _frames(30)
-	if not _expect(tutorial.health == 0 and tutorial.collision_layer == 0 and player.health == 73
-		and player.feed_cooldown_remaining > 6.9, "Completion defeats the target, heals 10 HP and starts a seven-second cooldown"):
+	var healed_health := 63 + roundi(Player.MAX_HEALTH * Player.FEED_HEAL_FRACTION)
+	if not _expect(tutorial.health == 0 and tutorial.collision_layer == 0 and player.health == healed_health
+		and player.feed_cooldown_remaining > Player.FEED_COOLDOWN - 0.1,
+		"Completion defeats the target, restores the configured HP and starts the cooldown"):
 		return
 	var hud := current_scene.get_node("HUD")
-	var shade: ColorRect = hud.get_node("Feed/Row/Icon/Shade")
-	var label: Label = hud.get_node("Feed/Row/Seconds")
-	var first_height := shade.size.y
-	if not _expect(first_height > 0.0 and label.text == "7 с", "The HUD displays the cooldown"):
+	var icon: TextureProgressBar = hud.get_node("Abilities/Feed/Icon")
+	var first_fill := icon.value
+	if not _expect(first_fill < 0.08, "The feeding icon darkens at the start of cooldown"):
 		return
 
 	hunter.position = tutorial.position + Vector2(2, 0)
 	hunter.passive = true
 	await _frames(8)
 	await _press_feed()
-	if not _expect(hunter.health == 24 and not hunter.is_being_drained() and shade.size.y < first_height,
-		"The cooldown blocks a second drain and its overlay animates"):
+	if not _expect(hunter.health == 24 and not hunter.is_being_drained() and icon.value > first_fill,
+		"The cooldown blocks a second drain and the icon fills as the cooldown elapses"):
+		return
+	clock.toggle()
+	await _frames(130)
+	if not _expect(player.max_health == Player.MAX_HEALTH and player.health == healed_health,
+		"The change to night has no effect in the basement"):
+		return
+	clock.toggle()
+	await _frames(130)
+	if not _expect(player.max_health == Player.MAX_HEALTH and player.health == healed_health,
+		"Daylight also has no effect in the basement"):
 		return
 	var remaining := player.feed_cooldown_remaining
 	var exit: Area2D = current_scene.get_node("Exit")
@@ -78,24 +90,39 @@ func _run() -> void:
 	await scene_changed
 	player = current_scene.get_node("Vampire")
 	var health_bar: ProgressBar = current_scene.get_node("HUD/Top/Health/Bar")
-	if not _expect(current_scene.get("chapter") == 2 and player.health == 73 and health_bar.value == 73
-		and absf(player.feed_cooldown_remaining - remaining) < 0.12, "The real exit carries HP and cooldown to the next floor"):
+	if not _expect(current_scene.get("chapter") == 2 and player.health == healed_health and health_bar.value == healed_health
+		and health_bar.max_value == Player.DAY_MAX_HEALTH
+		and absf(player.feed_cooldown_remaining - remaining) < 0.12,
+		"The exit preserves HP and cooldown and applies daylight on the floor with windows"):
 		return
 	for enemy: Enemy in get_nodes_in_group(&"enemies"):
 		enemy.passive = true
 	await _frames(ceilf(remaining * 60.0) + 2)
-	label = current_scene.get_node("HUD/Feed/Row/Seconds")
-	if not _expect(player.feed_cooldown_remaining == 0.0 and label.text.is_empty(), "The cooldown runs out and the HUD returns to ready"):
+	icon = current_scene.get_node("HUD/Abilities/Feed/Icon")
+	if not _expect(player.feed_cooldown_remaining == 0.0 and is_equal_approx(icon.value, 1.0),
+		"The cooldown runs out and the icon is fully filled"):
 		return
 	knight = current_scene.get_node("Enemies/EntryKnight")
 	knight.take_damage(53)
-	player.health = 96
+	player.health = 60
 	player.position = knight.position - Vector2(32, 0)
 	await _frames(2)
 	await _press_feed()
 	await _frames(31)
-	if not _expect(knight.health == 0 and player.health == Player.MAX_HEALTH and health_bar.value == Player.MAX_HEALTH,
-		"The ability can be used again on a knight and healing stops at maximum HP"):
+	var day_healed := 60 + Player.DAY_FEED_HEAL
+	if not _expect(knight.health == 0 and player.health == day_healed and health_bar.value == day_healed,
+		"The ability can be used again and heals less in daylight"):
+		return
+	clock.toggle()
+	await _frames(130)
+	if not _expect(player.max_health == Player.MAX_HEALTH and health_bar.max_value == Player.MAX_HEALTH
+		and player.health == day_healed, "Night restores the limit without awarding HP"):
+		return
+	player.health = 94
+	clock.toggle()
+	await _frames(130)
+	if not _expect(player.health == Player.DAY_MAX_HEALTH and health_bar.value == Player.DAY_MAX_HEALTH
+		and health_bar.max_value == Player.DAY_MAX_HEALTH, "Dawn caps existing HP at 85 and updates the bar"):
 		return
 	print("Blood drain passed: thresholds, tutorial, range, interruption, healing, cooldown HUD and level transition.")
 	quit(0)
@@ -108,8 +135,9 @@ func _press_feed() -> void:
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 	await physics_frame
-	event.pressed = false
-	Input.parse_input_event(event)
+	var release := event.duplicate() as InputEventMouseButton
+	release.pressed = false
+	Input.parse_input_event(release)
 	Input.flush_buffered_events()
 	await physics_frame
 

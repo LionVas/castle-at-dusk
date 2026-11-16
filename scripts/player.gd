@@ -15,14 +15,16 @@ const GRAVITY := 1320.0
 const JUMP_GRACE := 0.10
 const STEP_STRIDE := 56.0
 const MAX_HEALTH := 100
+const DAY_MAX_HEALTH := 85
+const DAY_FEED_HEAL := 8
 const FEED_RANGE := 52.0
 const FEED_DURATION := 0.50
-const FEED_COOLDOWN := 7.0
-const FEED_HEAL_FRACTION := 0.10
-const ATTACK_DAMAGE := 25
+const FEED_COOLDOWN := 5.0
+const FEED_HEAL_FRACTION := 0.15
+const ATTACK_DAMAGE := 20
 const ATTACK_FPS := 13.0
 const ATTACK_MOVE_FACTOR := 0.55
-const ATTACK_RECOVERY := 0.10
+const ATTACK_RECOVERY := 0.30
 const ATTACK_BUFFER := 0.08
 const FIRST_STRIKE_FRAME := 2
 const ATTACK_REACH := 29.0
@@ -46,6 +48,7 @@ signal health_changed(current: int, maximum: int)
 signal defeated
 
 var health := MAX_HEALTH
+var max_health := MAX_HEALTH
 var feed_cooldown_remaining := 0.0
 var _feed_time := -1.0
 var _feed_target: Node2D
@@ -67,6 +70,7 @@ var _defeat_time := 0.0
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var strike: ShapeCast2D = $Strike
+@onready var _feed_sound: AudioStreamPlayer2D = $FeedSound
 @onready var _audio := get_node("/root/CastleAudio") as Sound
 @onready var _sprite_anchor := sprite.position
 
@@ -165,6 +169,21 @@ func _update_attack_input(axis: float, delta: float) -> void:
 	strike.position.x = _facing * ATTACK_REACH
 
 
+func attack_readiness() -> float:
+	if _attack_time >= 0.0:
+		return 0.0
+	return 1.0 - _attack_recovery / ATTACK_RECOVERY
+
+
+func set_daylight(exposed: bool) -> void:
+	var limit := DAY_MAX_HEALTH if exposed else MAX_HEALTH
+	if max_health == limit:
+		return
+	max_health = limit
+	health = mini(health, max_health)
+	health_changed.emit(health, max_health)
+
+
 func take_damage(amount: int, direction := 0.0) -> void:
 	var remaining := maxi(0, health - maxi(0, amount))
 	if remaining != health:
@@ -172,7 +191,7 @@ func take_damage(amount: int, direction := 0.0) -> void:
 		health = remaining
 		_hit_reaction.begin(direction if not is_zero_approx(direction) else float(-_facing))
 		_audio.play_at(global_position, Sound.VAMPIRE_HIT, -17.0)
-		health_changed.emit(health, MAX_HEALTH)
+		health_changed.emit(health, max_health)
 
 
 func _try_start_feed() -> bool:
@@ -196,6 +215,8 @@ func _try_start_feed() -> bool:
 	_jump_buffer = 0.0
 	_run_linger = 0.0
 	_facing = 1 if nearest.global_position.x >= global_position.x else -1
+	if DisplayServer.get_name() != "headless":
+		_feed_sound.play()
 	return true
 
 
@@ -219,8 +240,9 @@ func _update_feed(delta: float) -> void:
 		_feed_target.finish_drain()
 		_end_feed()
 		feed_cooldown_remaining = FEED_COOLDOWN
-		health = mini(health + roundi(MAX_HEALTH * FEED_HEAL_FRACTION), MAX_HEALTH)
-		health_changed.emit(health, MAX_HEALTH)
+		var healing := DAY_FEED_HEAL if max_health == DAY_MAX_HEALTH else roundi(MAX_HEALTH * FEED_HEAL_FRACTION)
+		health = mini(health + healing, max_health)
+		health_changed.emit(health, max_health)
 	else:
 		_show_frame(BRACE_FRAME, delta)
 		queue_redraw()
@@ -233,6 +255,7 @@ func _end_feed() -> void:
 		_feed_target.cancel_drain()
 	_feed_target = null
 	_feed_time = -1.0
+	_feed_sound.stop()
 	queue_redraw()
 
 

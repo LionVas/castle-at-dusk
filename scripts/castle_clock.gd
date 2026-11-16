@@ -4,6 +4,7 @@ signal light_changed(night: float)
 
 const HOLD_SECONDS := 42.0
 const TRANSITION_SECONDS := 2.0
+const DAY_THRESHOLD := 0.12
 
 var night := 0.0
 var target_night := 0.0

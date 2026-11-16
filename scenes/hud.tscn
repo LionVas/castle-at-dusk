@@ -1,7 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/castle_hud.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/game/ui/blood_drop.png" id="2_blood"]
+[ext_resource type="Texture2D" path="res://assets/game/ui/sword_attack.png" id="3_sword"]
+[ext_resource type="Script" path="res://scripts/pause_overlay.gd" id="4_pause"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_panel"]
 content_margin_left = 13.0
@@ -29,6 +31,22 @@ bg_color = Color(0.62, 0.19, 0.27, 1)
 border_width_top = 1
 border_color = Color(0.83, 0.36, 0.43, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBox_ability"]
+bg_color = Color(0.043, 0.058, 0.080, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.52, 0.40, 0.30, 0.85)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="LabelSettings" id="LabelSettings_ability_key"]
+font_size = 9
+font_color = Color(0.94, 0.84, 0.71, 1)
+
 [node name="HUD" type="CanvasLayer"]
 layer = 8
 script = ExtResource("1")
@@ -38,20 +56,6 @@ offset_left = 18.0
 offset_top = 11.0
 mouse_filter = 2
 theme_override_constants/separation = 0
-
-[node name="Heading" type="Label" parent="Top"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.99, 0.90, 0.75, 1)
-theme_override_colors/font_outline_color = Color(0.06, 0.07, 0.10, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 19
-
-[node name="Direction" type="Label" parent="Top"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.83, 0.86, 0.90, 1)
-theme_override_colors/font_outline_color = Color(0.06, 0.07, 0.10, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 13
 
 [node name="Health" type="HBoxContainer" parent="Top"]
 layout_mode = 2
@@ -76,14 +80,6 @@ theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 12
 text = "100 / 100"
 
-[node name="AttackHint" type="Label" parent="Top/Health"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 0.85, 0.89, 1)
-theme_override_colors/font_outline_color = Color(0.06, 0.07, 0.10, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 12
-text = "·  ЛКМ Атака"
-
 [node name="Time" type="PanelContainer" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
@@ -99,66 +95,87 @@ layout_mode = 2
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 13
 
-[node name="Help" type="PanelContainer" parent="."]
-anchor_left = 1.0
+[node name="Abilities" type="HBoxContainer" parent="."]
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -18.0
-offset_top = -40.0
-offset_right = -18.0
-offset_bottom = -12.0
-grow_horizontal = 0
+offset_left = -46.0
+offset_top = -55.0
+offset_right = 46.0
+offset_bottom = -13.0
+grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_panel")
+theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="Help"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 0.85, 0.89, 1)
-theme_override_font_sizes/font_size = 12
-text = "← → / A D Бег  ·  Пробел Прыжок  ·  R Повтор"
-
-[node name="Feed" type="PanelContainer" parent="."]
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 18.0
-offset_top = -43.0
-offset_bottom = -12.0
-grow_vertical = 0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_panel")
-
-[node name="Row" type="HBoxContainer" parent="Feed"]
+[node name="Attack" type="Panel" parent="Abilities"]
+custom_minimum_size = Vector2(42, 42)
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 7
+theme_override_styles/panel = SubResource("StyleBox_ability")
 
-[node name="Icon" type="TextureRect" parent="Feed/Row"]
-texture_filter = 1
-custom_minimum_size = Vector2(14, 18)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("2_blood")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Shade" type="ColorRect" parent="Feed/Row/Icon"]
+[node name="Icon" type="TextureProgressBar" parent="Abilities/Attack"]
 layout_mode = 0
+texture_filter = 1
+offset_left = 9.0
+offset_top = 5.0
+offset_right = 33.0
+offset_bottom = 29.0
 mouse_filter = 2
-color = Color(0.05, 0.03, 0.07, 0.78)
+max_value = 1.0
+step = 0.0
+value = 1.0
+fill_mode = 3
+nine_patch_stretch = true
+texture_under = ExtResource("3_sword")
+texture_progress = ExtResource("3_sword")
+tint_under = Color(0.35, 0.36, 0.42, 1)
 
-[node name="Label" type="Label" parent="Feed/Row"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.82, 0.80, 1)
-theme_override_font_sizes/font_size = 12
-text = "ПКМ Высосать кровь"
+[node name="Key" type="Label" parent="Abilities/Attack"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 28.0
+offset_right = 39.0
+offset_bottom = 40.0
+mouse_filter = 2
+text = "ЛКМ"
+label_settings = SubResource("LabelSettings_ability_key")
+horizontal_alignment = 2
 
-[node name="Seconds" type="Label" parent="Feed/Row"]
-custom_minimum_size = Vector2(21, 0)
+[node name="Feed" type="Panel" parent="Abilities"]
+custom_minimum_size = Vector2(42, 42)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.54, 0.55, 1)
-theme_override_font_sizes/font_size = 12
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_ability")
+
+[node name="Icon" type="TextureProgressBar" parent="Abilities/Feed"]
+layout_mode = 0
+texture_filter = 1
+offset_left = 12.0
+offset_top = 5.0
+offset_right = 30.0
+offset_bottom = 29.0
+mouse_filter = 2
+max_value = 1.0
+step = 0.0
+value = 1.0
+fill_mode = 3
+nine_patch_stretch = true
+texture_under = ExtResource("2_blood")
+texture_progress = ExtResource("2_blood")
+tint_under = Color(0.35, 0.36, 0.42, 1)
+
+[node name="Key" type="Label" parent="Abilities/Feed"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 28.0
+offset_right = 39.0
+offset_bottom = 40.0
+mouse_filter = 2
+text = "ПКМ"
+label_settings = SubResource("LabelSettings_ability_key")
+horizontal_alignment = 2
 
 [node name="Finish" type="PanelContainer" parent="."]
 visible = false
@@ -192,3 +209,42 @@ layout_mode = 2
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 14
 text = "Enter — вернуться в подвал"
+
+[node name="Pause" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 9
+visible = false
+script = ExtResource("4_pause")
+
+[node name="Shade" type="ColorRect" parent="Pause"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.035, 0.06, 0.68)
+
+[node name="Card" type="PanelContainer" parent="Pause/Shade"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -101.0
+offset_top = -37.0
+offset_right = 101.0
+offset_bottom = 37.0
+theme_override_styles/panel = SubResource("StyleBox_panel")
+
+[node name="Copy" type="VBoxContainer" parent="Pause/Shade/Card"]
+layout_mode = 2
+alignment = 1
+
+[node name="Title" type="Label" parent="Pause/Shade/Card/Copy"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.90, 0.75, 1)
+theme_override_font_sizes/font_size = 22
+text = "Пауза"
+horizontal_alignment = 1
+
+[node name="Resume" type="Label" parent="Pause/Shade/Card/Copy"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Esc — продолжить"
+horizontal_alignment = 1

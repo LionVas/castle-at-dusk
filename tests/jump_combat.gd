@@ -13,6 +13,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var clock := root.get_node("CastleClock")
+	clock.set_process(false)
+	clock.set("night", 1.0)
 	if not await _check_bodies():
 		return
 	if not await _load(false, 31.0) or not await _takeoff():
@@ -69,11 +72,12 @@ func _check_bodies() -> bool:
 		"The knight's body is blocked by the huntress"):
 		return false
 
-	for _strike in range(2):
+	var swing_frames := ceili((Player.FRAMES["attack"].size() / Player.ATTACK_FPS + Player.ATTACK_RECOVERY) * 60.0) + 3
+	for _strike in range(ceili(float(enemy.max_health) / Player.ATTACK_DAMAGE)):
 		Input.action_press(&"attack")
 		await _frames(17)
 		Input.action_release(&"attack")
-		await _frames(11)
+		await _frames(swing_frames - 17)
 	if not _expect(enemy.health == 0 and enemy.collision_layer == 0,
 		"The vampire can hit the huntress at body contact and pass after defeat"):
 		return false

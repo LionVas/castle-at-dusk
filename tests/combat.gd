@@ -11,6 +11,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var clock := root.get_node("CastleClock")
+	clock.set_process(false)
+	clock.set("night", 1.0)
 	if not await _check_player_input():
 		return
 	if not await _check_extended_pursuit():
@@ -55,15 +58,18 @@ func _run() -> void:
 	_click(true)
 	await _frames(14)
 	_click(false)
-	if not _expect(hunter.health == 25 and absf(sprite.rotation) > 0.07 and sprite.texture.resource_path.ends_with("/hurt.png"),
+	if not _expect(hunter.health == hunter.max_health - Player.ATTACK_DAMAGE
+		and absf(sprite.rotation) > 0.07 and sprite.texture.resource_path.ends_with("/hurt.png"),
 		"The vampire's sword damages and interrupts the huntress"):
 		return
-	await _frames(14)
-	_click(true)
-	await _frames(14)
-	_click(false)
+	for _strike in range(ceili(float(hunter.health) / Player.ATTACK_DAMAGE)):
+		if not await _wait_for_attack(player):
+			return
+		_click(true)
+		await _frames(14)
+		_click(false)
 	if not _expect(hunter.health == 0 and hunter.collision_layer == 0 and sprite.texture.resource_path.ends_with("/death.png"),
-		"The second sword hit defeats the huntress and disables her hitbox"):
+		"The final sword hit defeats the huntress and disables her hitbox"):
 		return
 
 	if not await _load(0):
@@ -97,6 +103,7 @@ func _check_player_input() -> bool:
 	for enemy in current_scene.get_node("Enemies").get_children():
 		enemy.queue_free()
 	var player: Player = current_scene.get_node("Vampire")
+	var attack_icon: TextureProgressBar = current_scene.get_node("HUD/Abilities/Attack/Icon")
 	await _frames(3)
 	_key(KEY_D, true)
 	await _frames(1)
@@ -129,9 +136,15 @@ func _check_player_input() -> bool:
 	if not _expect(is_equal_approx(player.velocity.x, Player.SPEED * Player.ATTACK_MOVE_FACTOR),
 		"A moving vampire slows during the sword swing"):
 		return false
+	if not _expect(attack_icon.value == 0.0, "The attack icon darkens during a swing"):
+		return false
 	if not _expect(await _until(func() -> bool: return player._attack_recovery > 0.0, 24), "Recovery starts after the swing"):
 		return false
-	await _frames(3)
+	var recovery_frames := ceili(Player.ATTACK_RECOVERY * 60.0)
+	var near_ready := func() -> bool: return player._attack_recovery <= 0.06
+	if not _expect(await _until(near_ready, recovery_frames + 2) and attack_icon.value > 0.0 and attack_icon.value < 1.0,
+		"The attack icon fills during the real cooldown"):
+		return false
 	_click(true)
 	await _frames(2)
 	_click(false)
@@ -142,7 +155,8 @@ func _check_player_input() -> bool:
 		return false
 	_key(KEY_D, false)
 	await _frames(42)
-	return _expect(is_zero_approx(player.velocity.x) and player.sprite.frame < 6, "The vampire settles into idle after stopping")
+	return _expect(is_zero_approx(player.velocity.x) and player.sprite.frame < 6 and is_equal_approx(attack_icon.value, 1.0),
+		"The vampire settles into idle and the attack icon returns to ready")
 
 
 func _check_jump(level_index: int, enemy_name: String, start: Vector2, destination: Vector2) -> bool:
@@ -200,13 +214,16 @@ func _check_knight() -> bool:
 		and player.health == 75 and sword.frame == 2, "The knight deals 25 HP on the contact frame"):
 		return false
 	player.position = knight.position + Vector2(-38, 0)
-	for remaining in [50, 25, 0]:
+	knight._cooldown = 10.0
+	for strike in range(ceili(float(knight.max_health) / Player.ATTACK_DAMAGE)):
+		if not await _wait_for_attack(player):
+			return false
 		_click(true)
 		await _frames(14)
 		_click(false)
-		if not _expect(knight.health == remaining, "The sword reduces knight HP to %d" % remaining):
+		var remaining := maxi(0, knight.max_health - (strike + 1) * Player.ATTACK_DAMAGE)
+		if not _expect(knight.health == remaining, "The sword reduces knight HP to %d (got %d)" % [remaining, knight.health]):
 			return false
-		await _frames(14)
 	await _frames(48)
 	return _expect(not is_instance_valid(knight), "The defeated knight fades out")
 
@@ -215,6 +232,12 @@ func _freeze_other_enemies(active_enemy: Enemy) -> void:
 	for other in active_enemy.get_parent().get_children():
 		if other != active_enemy:
 			other.set_physics_process(false)
+
+
+func _wait_for_attack(player: Player) -> bool:
+	var frames := ceili((Player.FRAMES["attack"].size() / Player.ATTACK_FPS + Player.ATTACK_RECOVERY) * 60.0) + 3
+	return _expect(await _until(func() -> bool: return player.attack_readiness() == 1.0, frames),
+		"The attack becomes ready for the next hit")
 
 
 func _check_patrols(count: int) -> bool:

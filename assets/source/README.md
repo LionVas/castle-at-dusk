@@ -12,6 +12,7 @@
 - `audio/sword-starninjas/` — 20 Sword Sound Effects (Attacks and Clashes) by StarNinjas: 10 sword attacks and 10 sword clashes, also suitable for metallic impacts or blocks. CC0: https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes.
 - `audio/sword-swishes/` — Swishes Sound Pack by artisticdude: 13 light and heavy weapon swings. CC0: https://opengameart.org/content/swishes-sound-pack.
 - `audio/metal-impacts/` — Metal Impact Sounds by BMacZero (Brian MacIntosh): 7 metallic impact sounds, potentially useful for armor. CC0: https://opengameart.org/content/metal-impact-sounds.
+- `audio/wet-squish/` — 8 Wet Squish, Slurp Impacts by Independent.nu. The drain cue is a trimmed, slowed excerpt of `impactsplat07.mp3.flac`. CC0: https://lpc.opengameart.org/content/8-wet-squish-slurp-impacts.
 
 Light swings use `swish-12.wav` and `swish-13.wav`, the knight's heavy swing uses `swish-3.wav`, and sword clashes use `sword_clash.4.ogg`. The armor hit and vampire takeoff use Kenney's `impactPlate_medium_002.ogg` and `footstep_concrete_000.ogg`. The vampire's hurt cue uses 6.925–7.41 seconds of `death pain grunts.wav`. The knight's slam uses a lower-pitched cut of `jumpland.wav`, the Terrible Knight's `player-JumpAttack.png`, and the Ground Explosion atlas from Ansimuz's Legacy Collection.
 

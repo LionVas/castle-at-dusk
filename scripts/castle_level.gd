@@ -28,12 +28,19 @@ func _ready() -> void:
 	camera.limit_right = world_size.x
 	camera.limit_bottom = world_size.y
 	camera.reset_smoothing()
-	$HUD.configure(chapter, level_title, objective, has_windows)
+	$HUD.configure(has_windows)
 	$HUD.track_player(player)
 	player.health_changed.connect($HUD.update_health)
 	player.defeated.connect(_restart_after_defeat)
-	$HUD.update_health(player.health, Player.MAX_HEALTH)
+	if has_windows:
+		CastleClock.light_changed.connect(_update_daylight)
+		_update_daylight(CastleClock.night)
+	$HUD.update_health(player.health, player.max_health)
 	exit_area.body_entered.connect(_reach_exit)
+
+
+func _update_daylight(night: float) -> void:
+	player.set_daylight(night < CastleClock.DAY_THRESHOLD)
 
 
 func _process(_delta: float) -> void:
@@ -47,8 +54,6 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart"):
 		_load_level(scene_file_path)
-	elif event.is_action_pressed(&"toggle_night") and has_windows:
-		CastleClock.toggle()
 	elif event.is_action_pressed(&"ui_accept") and finished:
 		_load_level(FIRST_LEVEL)
 

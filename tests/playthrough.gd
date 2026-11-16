@@ -123,7 +123,10 @@ func _check_windows(level: Node, clock: Node) -> bool:
 	var initial := float(clock.get("target_night"))
 	var initial_energy := glow.energy
 	await _key(KEY_T)
-	await _frames(128)
+	if not _check(clock.get("target_night") == initial, "T does not switch time on floors with windows"):
+		return false
+	clock.set("_remaining", 0.05)
+	await _frames(132)
 	var night := float(clock.get("night"))
 	var blend: float = sky.material.get_shader_parameter("night")
 	var correct_energy := glow.energy < initial_energy if night == 1.0 else glow.energy > initial_energy

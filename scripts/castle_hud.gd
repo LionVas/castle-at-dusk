@@ -4,30 +4,23 @@ const Player := preload("res://scripts/player.gd")
 
 var _player: Player
 
-@onready var heading: Label = $Top/Heading
-@onready var direction: Label = $Top/Direction
 @onready var time_of_day: Label = $Time/Label
-@onready var help: Label = $Help/Label
 @onready var finish: PanelContainer = $Finish
 @onready var health_bar: ProgressBar = $Top/Health/Bar
 @onready var health_label: Label = $Top/Health/Value
-@onready var feed_icon: TextureRect = $Feed/Row/Icon
-@onready var feed_shade: ColorRect = $Feed/Row/Icon/Shade
-@onready var feed_seconds: Label = $Feed/Row/Seconds
+@onready var attack_icon: TextureProgressBar = $Abilities/Attack/Icon
+@onready var feed_icon: TextureProgressBar = $Abilities/Feed/Icon
 
 
-func configure(chapter: int, title: String, objective: String, has_windows: bool) -> void:
-	heading.text = "%02d / 05   %s" % [chapter, title]
-	direction.text = objective
+func configure(has_windows: bool) -> void:
 	$Time.visible = has_windows
 	if has_windows:
-		help.text += "  ·  T День / ночь"
 		CastleClock.light_changed.connect(_update_clock)
 		_update_clock(CastleClock.night)
 
 
 func _update_clock(night: float) -> void:
-	if night < 0.12:
+	if night < CastleClock.DAY_THRESHOLD:
 		time_of_day.text = "ДЕНЬ"
 	elif night > 0.88:
 		time_of_day.text = "НОЧЬ"
@@ -54,7 +47,5 @@ func track_player(player: Player) -> void:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(_player):
 		return
-	var remaining := _player.feed_cooldown_remaining
-	var fraction := clampf(remaining / Player.FEED_COOLDOWN, 0.0, 1.0)
-	feed_shade.size = Vector2(feed_icon.size.x, feed_icon.size.y * fraction)
-	feed_seconds.text = "%d с" % ceili(remaining) if remaining > 0.0 else ""
+	attack_icon.value = _player.attack_readiness()
+	feed_icon.value = 1.0 - _player.feed_cooldown_remaining / Player.FEED_COOLDOWN
