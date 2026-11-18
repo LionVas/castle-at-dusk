@@ -1,9 +1,10 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/castle_hud.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/game/ui/blood_drop.png" id="2_blood"]
 [ext_resource type="Texture2D" path="res://assets/game/ui/sword_attack.png" id="3_sword"]
 [ext_resource type="Script" path="res://scripts/pause_overlay.gd" id="4_pause"]
+[ext_resource type="Texture2D" path="res://assets/game/ui/blood_dash.png" id="5_dash"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_panel"]
 content_margin_left = 13.0
@@ -43,6 +44,16 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="StyleBoxFlat" id="StyleBox_blood_back"]
+bg_color = Color(0.11, 0.075, 0.13, 1)
+border_width_bottom = 1
+border_color = Color(0.30, 0.22, 0.33, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_blood_fill"]
+bg_color = Color(0.61, 0.33, 0.62, 1)
+border_width_top = 1
+border_color = Color(0.83, 0.53, 0.75, 1)
+
 [sub_resource type="LabelSettings" id="LabelSettings_ability_key"]
 font_size = 9
 font_color = Color(0.94, 0.84, 0.71, 1)
@@ -80,6 +91,16 @@ theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 12
 text = "100 / 100"
 
+[node name="Blood" type="ProgressBar" parent="Top"]
+custom_minimum_size = Vector2(108, 4)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBox_blood_back")
+theme_override_styles/fill = SubResource("StyleBox_blood_fill")
+max_value = 6.0
+show_percentage = false
+
 [node name="Time" type="PanelContainer" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
@@ -100,9 +121,9 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -50.0
+offset_left = -77.0
 offset_top = -55.0
-offset_right = 50.0
+offset_right = 77.0
 offset_bottom = -13.0
 grow_horizontal = 2
 grow_vertical = 0
@@ -174,6 +195,39 @@ offset_right = 43.0
 offset_bottom = 40.0
 mouse_filter = 2
 text = "ПКМ / L"
+label_settings = SubResource("LabelSettings_ability_key")
+horizontal_alignment = 2
+
+[node name="Dash" type="Panel" parent="Abilities"]
+custom_minimum_size = Vector2(46, 42)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_ability")
+
+[node name="Icon" type="TextureProgressBar" parent="Abilities/Dash"]
+layout_mode = 0
+texture_filter = 1
+offset_left = 11.0
+offset_top = 5.0
+offset_right = 35.0
+offset_bottom = 29.0
+mouse_filter = 2
+max_value = 1.0
+step = 0.0
+fill_mode = 3
+nine_patch_stretch = true
+texture_under = ExtResource("5_dash")
+texture_progress = ExtResource("5_dash")
+tint_under = Color(0.35, 0.36, 0.42, 1)
+
+[node name="Key" type="Label" parent="Abilities/Dash"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 28.0
+offset_right = 43.0
+offset_bottom = 40.0
+mouse_filter = 2
+text = "Shift"
 label_settings = SubResource("LabelSettings_ability_key")
 horizontal_alignment = 2
 

@@ -29,14 +29,16 @@ func _ready() -> void:
 	]
 	for clip: String in clips + LIGHT_SWINGS + STEPS:
 		_clips[clip] = load(AUDIO_DIR + clip) as AudioStream
-	var ambience := AudioStreamPlayer.new()
-	ambience.name = "DungeonAmbience"
+	var music := AudioStreamPlayer.new()
+	music.name = "BackgroundMusic"
+	music.process_mode = Node.PROCESS_MODE_ALWAYS
 	var loop := (load(AUDIO_DIR + DUNGEON) as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
 	loop.loop = true
-	ambience.stream = loop
-	ambience.volume_db = -29.0
-	add_child(ambience)
-	ambience.play()
+	music.stream = loop
+	# The original track peaks around -19 dBFS.
+	music.volume_db = 8.0
+	add_child(music)
+	music.play()
 	for _index in range(VOICE_COUNT):
 		var voice := AudioStreamPlayer2D.new()
 		voice.max_distance = 600.0

@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Texture2D" path="res://assets/game/vampire/vampire.png" id="2_vampire"]
@@ -11,9 +11,13 @@ height = 38.0
 [sub_resource type="RectangleShape2D" id="Rectangle_strike"]
 size = Vector2(42, 30)
 
+[sub_resource type="Gradient" id="Gradient_dash_particles"]
+offsets = PackedFloat32Array(0, 0.42, 1)
+colors = PackedColorArray(1, 0.46, 0.62, 1, 0.72, 0.22, 0.52, 0.78, 0.43, 0.14, 0.46, 0)
+
 [node name="Vampire" type="CharacterBody2D" groups=["player"]]
 z_index = 5
-collision_layer = 2
+collision_layer = 10
 collision_mask = 5
 platform_floor_layers = 1
 floor_snap_length = 12.0
@@ -42,6 +46,31 @@ collision_mask = 4
 offset = Vector2(0, -52)
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
+
+[node name="DashStrike" type="ShapeCast2D" parent="."]
+position = Vector2(0, -19)
+enabled = false
+shape = SubResource("Capsule_player")
+target_position = Vector2(0, 0)
+margin = 0.08
+collision_mask = 4
+
+[node name="DashParticles" type="CPUParticles2D" parent="."]
+position = Vector2(0, -28)
+show_behind_parent = true
+emitting = false
+amount = 36
+lifetime = 0.26
+lifetime_randomness = 0.25
+emission_shape = 3
+emission_rect_extents = Vector2(5, 12)
+spread = 25.0
+gravity = Vector2(0, 120)
+initial_velocity_min = 55.0
+initial_velocity_max = 130.0
+scale_amount_min = 1.5
+scale_amount_max = 3.5
+color_ramp = SubResource("Gradient_dash_particles")
 
 [node name="FeedSound" type="AudioStreamPlayer2D" parent="."]
 stream = ExtResource("3_drain")

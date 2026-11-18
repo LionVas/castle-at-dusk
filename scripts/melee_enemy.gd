@@ -156,9 +156,9 @@ func _physics_process(delta: float) -> void:
 	_animate(delta)
 
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int) -> bool:
 	if health == 0 or amount <= 0:
-		return
+		return false
 	health = maxi(0, health - amount)
 	queue_redraw()
 	_jump_hit_pending = false
@@ -178,6 +178,7 @@ func take_damage(amount: int) -> void:
 	else:
 		_state = State.HURT
 		_cooldown = maxf(_cooldown, HURT_DURATION + 0.12)
+	return true
 
 
 func is_drainable() -> bool:

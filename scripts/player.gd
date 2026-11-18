@@ -24,6 +24,15 @@ const BLOOD_NOTICE_RANGE := 86.0
 const FEED_DURATION := 0.50
 const FEED_COOLDOWN := 5.0
 const FEED_HEAL_FRACTION := 0.15
+const BLOOD_TO_UNLOCK_DASH := 6
+const DASH_COOLDOWN := 1.5
+const DASH_DURATION := 0.16
+const DASH_SPEED := 738.0
+const DASH_DAMAGE := 10
+const DASH_HEAL_PER_HIT := 3
+const PLAYER_LAYER := 2
+const ENEMY_LAYER := 3
+const DASH_FRAMES := [20, 12, 21]
 const ATTACK_DAMAGE := 20
 const ATTACK_FPS := 13.0
 const ATTACK_MOVE_FACTOR := 0.55
@@ -53,6 +62,10 @@ signal defeated
 var health := MAX_HEALTH
 var max_health := MAX_HEALTH
 var feed_cooldown_remaining := 0.0
+var blood_drinks := 0
+var dash_cooldown_remaining := 0.0
+var _dash_time := -1.0
+var _dash_restore_mask := 0
 var _feed_time := -1.0
 var _feed_target: Node2D
 var _coyote_time := 0.0
@@ -66,13 +79,16 @@ var _attack_time := -1.0
 var _attack_recovery := 0.0
 var _attack_buffer := 0.0
 var _swing_played := false
-var _attack_hits := {}
+var _move_hits := {}
 var _step_distance := 0.0
 var _hit_reaction := HitReaction.new()
 var _defeat_time := 0.0
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var strike: ShapeCast2D = $Strike
+@onready var _dash_strike: ShapeCast2D = $DashStrike
+@onready var _dash_strike_anchor := _dash_strike.position
+@onready var _dash_particles: CPUParticles2D = $DashParticles
 @onready var _feed_sound: AudioStreamPlayer2D = $FeedSound
 @onready var _audio := get_node("/root/CastleAudio") as Sound
 @onready var _sprite_anchor := sprite.position
@@ -86,15 +102,24 @@ func _input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _dash_time < 0.0:
+		_restore_dash_collision()
 	if health == 0:
 		_animate_defeat(delta)
 		return
 	feed_cooldown_remaining = maxf(0.0, feed_cooldown_remaining - delta)
+	dash_cooldown_remaining = maxf(0.0, dash_cooldown_remaining - delta)
+	if _dash_time >= 0.0:
+		_update_dash(delta)
+		return
 	if _feed_time >= 0.0 or (Input.is_action_just_pressed(&"feed") and _try_start_feed()):
 		_update_feed(delta)
 		return
 	var was_grounded := is_on_floor()
 	var axis := _move_axis()
+	if Input.is_action_just_pressed(&"dash") and _try_start_dash(axis):
+		_update_dash(delta)
+		return
 	_update_attack_input(axis, delta)
 	var speed := SPEED * ATTACK_MOVE_FACTOR if _attack_time >= 0.0 else SPEED
 	var acceleration := GROUND_ACCELERATION if was_grounded else AIR_ACCELERATION
@@ -136,7 +161,7 @@ func _physics_process(delta: float) -> void:
 				if not _swing_played:
 					_swing_played = true
 					_audio.play_at(global_position, Sound.LIGHT_SWINGS.pick_random(), -21.0)
-				_hit_targets()
+				_hit_targets(strike, ATTACK_DAMAGE)
 			_attack_time += delta
 			return
 		_attack_time = -1.0
@@ -168,7 +193,7 @@ func _update_attack_input(axis: float, delta: float) -> void:
 	_attack_time = 0.0
 	_attack_buffer = 0.0
 	_swing_played = false
-	_attack_hits.clear()
+	_move_hits.clear()
 	strike.position.x = _facing * ATTACK_REACH
 
 
@@ -176,6 +201,88 @@ func attack_readiness() -> float:
 	if _attack_time >= 0.0:
 		return 0.0
 	return 1.0 - _attack_recovery / ATTACK_RECOVERY
+
+
+func dash_unlocked() -> bool:
+	return blood_drinks >= BLOOD_TO_UNLOCK_DASH
+
+
+func dash_readiness() -> float:
+	return 1.0 - dash_cooldown_remaining / DASH_COOLDOWN if dash_unlocked() else 0.0
+
+
+func _try_start_dash(axis: float) -> bool:
+	if not dash_unlocked() or dash_cooldown_remaining > 0.0 or _attack_time >= 0.0:
+		return false
+	if axis != 0.0:
+		_facing = 1 if axis > 0.0 else -1
+	_dash_time = 0.0
+	dash_cooldown_remaining = DASH_COOLDOWN
+	if get_collision_layer_value(PLAYER_LAYER):
+		_dash_restore_mask = collision_mask
+		set_collision_mask_value(ENEMY_LAYER, false)
+		set_collision_layer_value(PLAYER_LAYER, false)
+	_move_hits.clear()
+	_attack_buffer = 0.0
+	_jump_buffer = 0.0
+	_coyote_time = 0.0
+	_step_distance = 0.0
+	_dash_particles.direction = Vector2(-_facing, 0)
+	_dash_particles.emitting = true
+	_audio.play_at(global_position, Sound.LIGHT_SWINGS[1], -19.0, 0.84)
+	return true
+
+
+func _update_dash(delta: float) -> void:
+	_attack_recovery = maxf(0.0, _attack_recovery - delta)
+	# A moving cast can miss enemies the vampire is already touching.
+	_dash_strike.position = _dash_strike_anchor
+	_dash_strike.target_position = Vector2.ZERO
+	var hit_count := _hit_targets(_dash_strike, DASH_DAMAGE)
+	var start := position
+	velocity = Vector2(_facing * DASH_SPEED, 0.0)
+	move_and_slide()
+	# Sweep only over the travel allowed by the terrain.
+	var travel := position - start
+	_dash_strike.position = _dash_strike_anchor - travel
+	_dash_strike.target_position = travel
+	hit_count += _hit_targets(_dash_strike, DASH_DAMAGE)
+	_restore_health(hit_count * DASH_HEAL_PER_HIT)
+	var index := mini(floori(_dash_time / DASH_DURATION * DASH_FRAMES.size()), DASH_FRAMES.size() - 1)
+	_show_frame(DASH_FRAMES[index], delta)
+	_dash_time += delta
+	if _dash_time >= DASH_DURATION or (is_on_wall() and get_wall_normal().x * _facing < -0.5):
+		_end_dash()
+	queue_redraw()
+
+
+func _end_dash() -> void:
+	if _dash_time < 0.0:
+		return
+	_dash_time = -1.0
+	_restore_dash_collision()
+	_dash_particles.emitting = false
+	velocity.x = clampf(velocity.x, -SPEED, SPEED)
+	_animation = ""
+	queue_redraw()
+
+
+func _restore_dash_collision() -> void:
+	if get_collision_layer_value(PLAYER_LAYER):
+		return
+	# Re-enabling either side while the bodies overlap would push them apart.
+	_dash_strike.position = _dash_strike_anchor
+	_dash_strike.target_position = Vector2.ZERO
+	_dash_strike.force_shapecast_update()
+	if not _dash_strike.is_colliding():
+		collision_mask = _dash_restore_mask
+		set_collision_layer_value(PLAYER_LAYER, true)
+
+
+func stop_at_exit() -> void:
+	_end_dash.call_deferred()
+	velocity = Vector2.ZERO
+	set_physics_process(false)
 
 
 func set_daylight(exposed: bool) -> void:
@@ -191,14 +298,24 @@ func take_damage(amount: int, direction := 0.0) -> void:
 	var remaining := maxi(0, health - maxi(0, amount))
 	if remaining != health:
 		_end_feed()
+		if remaining == 0:
+			_end_dash()
 		health = remaining
 		_hit_reaction.begin(direction if not is_zero_approx(direction) else float(-_facing))
 		_audio.play_at(global_position, Sound.VAMPIRE_HIT, -17.0)
 		health_changed.emit(health, max_health)
 
 
+func _restore_health(amount: int) -> void:
+	var restored := mini(health + amount, max_health)
+	if restored != health:
+		health = restored
+		health_changed.emit(health, max_health)
+
+
 func throw_off(direction: float) -> void:
 	_end_feed()
+	_end_dash()
 	velocity = Vector2(direction * THROW_OFF_SPEED, -THROW_OFF_LIFT)
 	_jump_buffer = 0.0
 	_coyote_time = 0.0
@@ -249,10 +366,10 @@ func _update_feed(delta: float) -> void:
 	if _feed_time >= FEED_DURATION:
 		_feed_target.finish_drain()
 		_end_feed()
+		blood_drinks = mini(blood_drinks + 1, BLOOD_TO_UNLOCK_DASH)
 		feed_cooldown_remaining = FEED_COOLDOWN
 		var healing := DAY_FEED_HEAL if max_health == DAY_MAX_HEALTH else roundi(MAX_HEALTH * FEED_HEAL_FRACTION)
-		health = mini(health + healing, max_health)
-		health_changed.emit(health, max_health)
+		_restore_health(healing)
 	else:
 		_show_frame(BRACE_FRAME, delta)
 		queue_redraw()
@@ -270,6 +387,8 @@ func _end_feed() -> void:
 
 
 func _draw() -> void:
+	if _dash_time >= 0.0:
+		_draw_dash_trail()
 	if not is_instance_valid(_feed_target):
 		return
 	var source := to_local(_feed_target.global_position) + Vector2(0, -30)
@@ -278,6 +397,17 @@ func _draw() -> void:
 		var travel := fposmod(_feed_time * 4.0 + index * 0.2, 1.0)
 		var point := source.lerp(mouth, travel) + Vector2(0, -sin(travel * PI) * 9)
 		draw_rect(Rect2(point, Vector2(3, 3)), Color("da4a62"))
+
+
+func _draw_dash_trail() -> void:
+	var cell_size := sprite.texture.get_size() / Vector2(sprite.hframes, sprite.vframes)
+	var source := Rect2(Vector2(sprite.frame_coords) * cell_size, cell_size)
+	var silhouette := Rect2(sprite.offset - cell_size * 0.5, cell_size)
+	var trail_scale := Vector2(_facing * sprite.scale.x, sprite.scale.y)
+	for index in [2, 1]:
+		draw_set_transform(sprite.position - Vector2(_facing * index * 19, 0), 0.0, trail_scale)
+		draw_texture_rect_region(sprite.texture, silhouette, source, Color(1.0, 0.45, 0.68, 0.33 / index))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _animate_defeat(delta: float) -> void:
@@ -294,16 +424,18 @@ func _animate_defeat(delta: float) -> void:
 		defeated.emit()
 
 
-func _hit_targets() -> void:
-	strike.force_shapecast_update()
-	for index in range(strike.get_collision_count()):
-		var target := strike.get_collider(index)
+func _hit_targets(hitbox: ShapeCast2D, damage: int) -> int:
+	var hit_count := 0
+	hitbox.force_shapecast_update()
+	for index in range(hitbox.get_collision_count()):
+		var target := hitbox.get_collider(index)
 		if not is_instance_valid(target) or not target.has_method("take_damage"):
 			continue
 		var id := target.get_instance_id()
-		if not _attack_hits.has(id):
-			_attack_hits[id] = true
-			target.take_damage(ATTACK_DAMAGE)
+		if not _move_hits.has(id) and target.take_damage(damage):
+			_move_hits[id] = true
+			hit_count += 1
+	return hit_count
 
 
 func _animate(delta: float) -> void:
