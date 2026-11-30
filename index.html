@@ -92,7 +92,36 @@ body {
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<script>
+(() => {
+    if (location.origin !== 'https://lionvas.github.io' || !location.pathname.startsWith('/castle-at-dusk/')) return;
 
+    const counterId = 114791960;
+    window.ym = window.ym || function () {
+        (window.ym.a = window.ym.a || []).push(arguments);
+    };
+    window.ym.l = Date.now();
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://mc.yandex.ru/metrika/tag.js?id=' + counterId;
+    document.head.appendChild(tag);
+    ym(counterId, 'init', { accurateTrackBounce: true, url: location.href, referrer: document.referrer });
+
+    window.castleAnalytics = {
+        createRunId() {
+            return crypto.randomUUID();
+        },
+        track(event, json) {
+            const params = JSON.parse(json);
+            ym(counterId, 'reachGoal', event, params);
+            if (event === 'enemy_killed') {
+                // Goal completions can be throttled when several enemies fall in one hit.
+                ym(counterId, 'params', { kills_by_method: { [params.kill_method]: 1 } });
+            }
+        }
+    };
+})();
+</script>
 	</head>
 	<body>
 		<canvas id="canvas">
@@ -111,7 +140,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2322648,"index.wasm":39509339},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2325316,"index.wasm":39509339},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
