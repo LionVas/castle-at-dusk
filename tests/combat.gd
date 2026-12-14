@@ -1,7 +1,7 @@
 extends SceneTree
 
 const LEVELS := ["01_basement", "02_guard_wing", "03_grand_gallery", "04_upper_tower", "05_throne_room"]
-const COUNTS := [7, 9, 9, 9, 10]
+const COUNTS := [6, 8, 11, 8, 11]
 const Player := preload("res://scripts/player.gd")
 const Enemy := preload("res://scripts/melee_enemy.gd")
 
@@ -187,7 +187,7 @@ func _check_extended_pursuit() -> bool:
 	if not await _load(1):
 		return false
 	var player: Player = current_scene.get_node("Vampire")
-	var hunter: Enemy = current_scene.get_node("Enemies/CorridorHuntress")
+	var hunter: Enemy = current_scene.get_node("Enemies/UpperCorridorHuntress")
 	_freeze_other_enemies(hunter)
 	hunter._spawn = Vector2(200, 440)
 	hunter.position = Vector2(440, 440)
@@ -256,6 +256,10 @@ func _check_patrols(count: int) -> bool:
 	for index in range(enemies.size()):
 		var hunter: Enemy = enemies[index]
 		var traveled := absf(hunter.position.x - starts[index].x)
+		if hunter.patrol_radius == 0.0:
+			if not _expect(traveled < 0.1 and hunter.is_on_floor(), "%s guards its post" % hunter.name):
+				return false
+			continue
 		if not _expect(traveled > 1.0 and traveled <= hunter.patrol_radius + 0.1
 			and hunter.is_on_floor(), "%s patrols the platform" % hunter.name):
 			return false

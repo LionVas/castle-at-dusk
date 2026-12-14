@@ -1,5 +1,7 @@
 # Source assets
 
+The mage animation sheets in `assets/game/mage/` use original AI-generated character art. The fireball frames were generated procedurally, and Godot draws the ward at runtime. The six mono WAV effects (`kindle`, `fireball`, `fire_hit`, `ward`, `ward_break`, `mage_hurt`) were synthesized for this project from oscillators and filtered noise.
+
 - `huntress/` — Huntress by LuizMelo: https://luizmelo.itch.io/huntress. The included license identifies the pack as CC0.
 - `ansimuz-legacy/` — Legacy Collection by Ansimuz: https://ansimuz.itch.io/gothicvania-patreon-collection. The downloaded archive includes a license PDF and an asset guide.
 - `gothic-vampire/` — Gothic Vampire Undead Horde by assets2D: https://assets2d.itch.io/gothic-vampire-horde-pixel-art-2d-character-sprites. The free archive contains one character sprite sheet. The author describes the sample as free for prototyping; confirm its terms before release. AI-assisted graphics.

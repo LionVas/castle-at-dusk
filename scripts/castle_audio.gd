@@ -12,6 +12,12 @@ const LIGHT_SWINGS := ["swing_light_1.wav", "swing_light_2.wav"]
 const VAMPIRE_HIT := "vampire_hit.wav"
 const HUNTRESS_HURT := "huntress_hurt.wav"
 const HUNTRESS_DEFEAT := "huntress_defeat.wav"
+const MAGE_HURT := "mage_hurt.wav"
+const KINDLE := "kindle.wav"
+const FIREBALL := "fireball.wav"
+const FIRE_HIT := "fire_hit.wav"
+const WARD := "ward.wav"
+const WARD_BREAK := "ward_break.wav"
 const STEPS := ["step_1.ogg", "step_2.ogg"]
 const VOICE_COUNT := 12
 
@@ -26,6 +32,7 @@ func _ready() -> void:
 	var clips := [
 		JUMP, LANDING, ARMOR_HIT, KNIGHT_LANDING, BLADE_CLASH, HEAVY_SWING,
 		VAMPIRE_HIT, HUNTRESS_HURT, HUNTRESS_DEFEAT,
+		MAGE_HURT, KINDLE, FIREBALL, FIRE_HIT, WARD, WARD_BREAK,
 	]
 	for clip: String in clips + LIGHT_SWINGS + STEPS:
 		_clips[clip] = load(AUDIO_DIR + clip) as AudioStream

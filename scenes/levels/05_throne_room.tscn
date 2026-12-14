@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/castle_level.gd" id="1_level"]
 [ext_resource type="Script" path="res://scripts/castle_backdrop.gd" id="2_backdrop"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/wall_lantern.tscn" id="8_lantern"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/huntress.tscn" id="9_huntress"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/terrible_knight.tscn" id="10_knight"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/mage.tscn" id="11_mage"]
 [ext_resource type="Script" path="res://scripts/castle_window.gd" id="5_window"]
 
 [sub_resource type="RectangleShape2D" id="ExitShape"]
@@ -310,6 +311,9 @@ shape = SubResource("Ground_307_110")
 position = Vector2(104, 470)
 
 [node name="Enemies" type="Node2D" parent="."]
+
+[node name="HallEntryMage" parent="Enemies" instance=ExtResource("11_mage")]
+position = Vector2(948, 524)
 
 [node name="VestibuleHuntress" parent="Enemies" instance=ExtResource("9_huntress")]
 position = Vector2(517, 470)

@@ -3,6 +3,7 @@ extends CharacterBody2D
 const Player := preload("res://scripts/player.gd")
 const Sound := preload("res://scripts/castle_audio.gd")
 const HitReaction := preload("res://scripts/hit_reaction.gd")
+const Ward := preload("res://scripts/magic_ward.gd")
 const BLOOD_DROP := preload("res://assets/game/ui/blood_drop.png")
 const TERRAIN_MASK := 1
 const GRAVITY := 1320.0
@@ -77,6 +78,7 @@ var _jump_hit_player := false
 var _shake_jump_pending := false
 var _jump_attack_in := 0.0
 var _hit_reaction := HitReaction.new()
+var _ward: Ward
 
 @onready var _spawn := global_position
 @onready var _player := get_tree().get_first_node_in_group("player") as Player
@@ -115,11 +117,8 @@ func _physics_process(delta: float) -> void:
 			if grounded and not shaking:
 				_guard(delta)
 		State.ATTACK:
-			if _elapsed < _strike_time and _can_hit_player(strike_reach + 18.0):
-				var distance := (_player.global_position.x - global_position.x) * _facing
-				if distance > attack_start_reach and _player.velocity.x * _facing > 20.0:
-					_walk(_player.global_position.x, chase_speed * 0.65, delta)
-			# Deal damage once, on the contact frame of the swing.
+			if _elapsed < _strike_time:
+				_wind_up(delta)
 			if previous_elapsed < _strike_time and _elapsed >= _strike_time:
 				_strike()
 			if _elapsed >= _attack_duration:
@@ -156,22 +155,42 @@ func _physics_process(delta: float) -> void:
 	_animate(delta)
 
 
+func can_receive_ward() -> bool:
+	return health > 0 and not is_being_drained() and not is_instance_valid(_ward)
+
+
+func grant_ward() -> void:
+	if not can_receive_ward():
+		return
+	_ward = Ward.new()
+	_ward.position.y = -31.0 if armored else -26.0
+	_ward.scale = Vector2.ONE * (1.18 if armored else 1.0)
+	add_child(_ward)
+	_ward.expired.connect(_end_ward)
+	_audio.play_at(global_position, Sound.WARD, -15.0)
+	queue_redraw()
+
+
+func _end_ward() -> void:
+	_ward = null
+	queue_redraw()
+
+
 func take_damage(amount: int) -> bool:
 	if health == 0 or amount <= 0:
 		return false
+	if is_instance_valid(_ward):
+		_audio.play_at(global_position, Sound.WARD_BREAK, -14.0)
+		_ward.shatter()
+		# Count the contact so the same swing cannot hit again on its next frame.
+		return true
 	health = maxi(0, health - amount)
 	queue_redraw()
 	_jump_hit_pending = false
 	_shake_jump_pending = false
 	var away := signf(global_position.x - _player.global_position.x) if is_instance_valid(_player) else 0.0
 	_hit_reaction.begin(away if away != 0.0 else -_facing)
-	if armored:
-		var sword_extended := _state == State.ATTACK and _elapsed >= _strike_time and _elapsed < _strike_time + 1.0 / attack_fps
-		var blades_meet := sword_extended and away * _facing < 0.0 and _can_hit_player(strike_reach)
-		_audio.play_at(global_position, Sound.BLADE_CLASH if blades_meet else Sound.ARMOR_HIT, -18.0)
-	else:
-		var reaction := Sound.HUNTRESS_DEFEAT if health == 0 else Sound.HUNTRESS_HURT
-		_audio.play_at(global_position, reaction, -15.0)
+	_play_hit_sound(away)
 	_elapsed = 0.0
 	if health == 0:
 		_defeat()
@@ -181,8 +200,18 @@ func take_damage(amount: int) -> bool:
 	return true
 
 
+func _play_hit_sound(away: float) -> void:
+	if armored:
+		var sword_extended := _state == State.ATTACK and _elapsed >= _strike_time and _elapsed < _strike_time + 1.0 / attack_fps
+		var blades_meet := sword_extended and away * _facing < 0.0 and _can_hit_player(strike_reach)
+		_audio.play_at(global_position, Sound.BLADE_CLASH if blades_meet else Sound.ARMOR_HIT, -18.0)
+	else:
+		var reaction := Sound.HUNTRESS_DEFEAT if health == 0 else Sound.HUNTRESS_HURT
+		_audio.play_at(global_position, reaction, -15.0)
+
+
 func is_drainable() -> bool:
-	if health <= 0:
+	if health <= 0 or is_instance_valid(_ward):
 		return false
 	var threshold := max_health * (30 if armored else 50)
 	var scaled_health := health * 100
@@ -521,6 +550,13 @@ func _floor_at(at: Vector2, rise: float, drop: float) -> Vector2:
 	if hit.is_empty() or hit.normal.y > -0.70:
 		return Vector2.INF
 	return hit.position
+
+
+func _wind_up(delta: float) -> void:
+	if _can_hit_player(strike_reach + 18.0):
+		var distance := (_player.global_position.x - global_position.x) * _facing
+		if distance > attack_start_reach and _player.velocity.x * _facing > 20.0:
+			_walk(_player.global_position.x, chase_speed * 0.65, delta)
 
 
 func _strike() -> void:
