@@ -84,7 +84,7 @@ func _run() -> void:
 	if not _expect(await _until(func() -> bool: return player.health == 0, 545), "Repeated hits reduce HP to zero"):
 		return
 	await _frames(8)
-	if not _expect(current_scene.get_instance_id() == original_id and player.sprite.frame >= 28,
+	if not _expect(current_scene.get_instance_id() == original_id and player.sprite.frame in Player.FRAMES.defeat,
 		"The vampire plays a defeat pose before the level reloads"):
 		return
 	var reloaded := func() -> bool: return current_scene != null and current_scene.get_instance_id() != original_id
@@ -113,7 +113,7 @@ func _check_player_input() -> bool:
 		return false
 	_key(KEY_A, true)
 	await _frames(1)
-	if not _expect(player.sprite.flip_h and player.sprite.frame >= 12 and player.sprite.frame <= 16,
+	if not _expect(player.sprite.flip_h and player.sprite.frame in Player.FRAMES.run,
 		"The latest direction wins while reversing (facing %s, frame %d, velocity %s)" % [
 			player._facing, player.sprite.frame, player.velocity.x]):
 		return false
@@ -127,7 +127,7 @@ func _check_player_input() -> bool:
 	await _frames(14)
 	_key(KEY_D, false)
 	await _frames(2)
-	if not _expect(player.velocity.x > 0.0 and player.velocity.x < Player.SPEED and player.sprite.frame >= 12,
+	if not _expect(player.velocity.x > 0.0 and player.velocity.x < Player.SPEED and player.sprite.frame in Player.FRAMES.run,
 		"A short input gap preserves momentum and the run pose"):
 		return false
 	_key(KEY_D, true)
@@ -157,7 +157,7 @@ func _check_player_input() -> bool:
 		return false
 	_key(KEY_D, false)
 	await _frames(42)
-	return _expect(is_zero_approx(player.velocity.x) and player.sprite.frame < 6 and is_equal_approx(attack_icon.value, 1.0),
+	return _expect(is_zero_approx(player.velocity.x) and player.sprite.frame in Player.FRAMES.idle and is_equal_approx(attack_icon.value, 1.0),
 		"The vampire settles into idle and the attack icon returns to ready")
 
 

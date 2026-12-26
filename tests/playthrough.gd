@@ -5,7 +5,7 @@ const JUMPS := {
 	1: [252.0, 393.0, 514.0, 815.0, 933.0, 1059.0, 1189.0, 1750.0, 1917.0, 2065.0],
 	2: [767.0, 937.0, 2125.0, 2320.0],
 	3: [971.0, 1273.0, 1591.0, 2516.0, 2730.0],
-	4: [567.0, 705.0, 859.0, 1343.0, 1475.0, 1624.0, 2290.0, 2453.0],
+	4: [708.0, 992.0, 1250.0, 1483.0, 2175.0],
 	5: [],
 }
 
@@ -31,18 +31,21 @@ func _run() -> void:
 	await _frames(5)
 	if not _check(current_scene != basement and current_scene.scene_file_path == BASEMENT, "R restarts the current level"):
 		return
-	# A missed jump should bring the player back to the start of the same scene.
+	# A missed jump costs HP and returns to the ledge in the same live scene.
 	basement = current_scene
 	_clear_route(basement)
+	var vampire := basement.get_node("Vampire") as CharacterBody2D
+	var health_before_fall: int = vampire.get("health")
 	Input.action_press(&"move_right")
 	for _frame in range(180):
-		await process_frame
-		if not is_instance_valid(basement):
+		await physics_frame
+		if vampire.get("health") < health_before_fall:
 			break
 	Input.action_release(&"move_right")
 	await _frames(5)
 	var after_fall: Vector2 = current_scene.get_node("Vampire").position
-	if not _check(not is_instance_valid(basement) and current_scene.scene_file_path == BASEMENT and after_fall.x < 265.0,
+	if not _check(current_scene == basement and vampire.get("health") == health_before_fall - 15
+			and after_fall.x > 200.0 and after_fall.x < 265.0 and after_fall.y < 962.0,
 		"Recover when falling off the route (position %s)" % after_fall):
 		return
 	await _key(KEY_R)

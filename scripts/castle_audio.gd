@@ -1,10 +1,12 @@
 extends Node
 
 const AUDIO_DIR := "res://assets/game/audio/"
-const DUNGEON := "dungeon.ogg"
+const CASTLE_THEME := "beneath_the_throne.ogg"
 const JUMP := "jump.ogg"
 const LANDING := "landing.wav"
-const ARMOR_HIT := "armor_plate_hit.ogg"
+const CROUCH := "crouch.wav"
+const DASH := "blood_dash.wav"
+const ARMOR_HITS := ["plate_strike_1.wav", "plate_strike_2.wav", "plate_strike_3.wav", "plate_strike_4.wav"]
 const KNIGHT_LANDING := "knight_landing.wav"
 const BLADE_CLASH := "blade_clash.wav"
 const HEAVY_SWING := "swing_heavy.wav"
@@ -24,26 +26,25 @@ const VOICE_COUNT := 12
 var _voices: Array[AudioStreamPlayer2D] = []
 var _clips: Dictionary[String, AudioStream] = {}
 var _next_voice := 0
+var _last_armor_hit := -1
+var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var clips := [
-		JUMP, LANDING, ARMOR_HIT, KNIGHT_LANDING, BLADE_CLASH, HEAVY_SWING,
+		JUMP, LANDING, CROUCH, DASH, KNIGHT_LANDING, BLADE_CLASH, HEAVY_SWING,
 		VAMPIRE_HIT, HUNTRESS_HURT, HUNTRESS_DEFEAT,
 		MAGE_HURT, KINDLE, FIREBALL, FIRE_HIT, WARD, WARD_BREAK,
 	]
-	for clip: String in clips + LIGHT_SWINGS + STEPS:
+	for clip: String in clips + LIGHT_SWINGS + ARMOR_HITS + STEPS:
 		_clips[clip] = load(AUDIO_DIR + clip) as AudioStream
 	var music := AudioStreamPlayer.new()
 	music.name = "BackgroundMusic"
 	music.process_mode = Node.PROCESS_MODE_ALWAYS
-	var loop := (load(AUDIO_DIR + DUNGEON) as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
-	loop.loop = true
-	music.stream = loop
-	# The original track peaks around -19 dBFS.
-	music.volume_db = 8.0
+	music.stream = load(AUDIO_DIR + CASTLE_THEME)
+	music.volume_db = -14.5
 	add_child(music)
 	music.play()
 	for _index in range(VOICE_COUNT):
@@ -53,14 +54,29 @@ func _ready() -> void:
 		_voices.append(voice)
 
 
+func play_armor_hit(at: Vector2) -> void:
+	var index := _rng.randi_range(0, ARMOR_HITS.size() - 1)
+	if index == _last_armor_hit:
+		index = (index + _rng.randi_range(1, ARMOR_HITS.size() - 1)) % ARMOR_HITS.size()
+	_last_armor_hit = index
+	play_at(at, ARMOR_HITS[index], -12.0)
+
+
 func play_at(at: Vector2, clip: String, volume_db: float, pitch_scale := 1.0) -> void:
 	if _voices.is_empty():
 		return
+	# Reuse an idle voice first so a flurry of impacts won't cut off a longer spell.
+	for i in _voices.size():
+		var index := (_next_voice + i) % _voices.size()
+		if not _voices[index].playing:
+			_next_voice = index
+			break
 	var sound := _voices[_next_voice]
 	_next_voice = (_next_voice + 1) % _voices.size()
 	sound.stop()
 	sound.stream = _clips[clip]
 	sound.volume_db = volume_db
-	sound.pitch_scale = pitch_scale
+	var variation := 0.015 if clip in [WARD, WARD_BREAK, KINDLE] else 0.045
+	sound.pitch_scale = pitch_scale * _rng.randf_range(1.0 - variation, 1.0 + variation)
 	sound.global_position = at
 	sound.play()

@@ -156,7 +156,7 @@ chapter = 3
 level_title = "Парадная галерея"
 objective = "Поднимитесь на балконы и пересеките разрывы до башни."
 world_size = Vector2i(3050, 720)
-next_level = "res://scenes/levels/04_upper_tower.tscn"
+next_level = "res://scenes/levels/04_outer_walk.tscn"
 has_windows = true
 
 [node name="Ambient" type="CanvasModulate" parent="." unique_id=1852212595]
@@ -382,6 +382,14 @@ material = SubResource("ShaderMaterial_muvlf")
 position = Vector2(2969, 312)
 script = ExtResource("4_prop")
 kind = 2
+
+[node name="LowerTowerDoor" type="Node2D" parent="Decor"]
+position = Vector2(3006, 576)
+script = ExtResource("4_prop")
+kind = 2
+
+[node name="LowerTowerDoorLantern" parent="Decor" instance=ExtResource("8_lantern")]
+position = Vector2(3006, 451)
 
 [node name="EastBalconyLantern" parent="Decor" unique_id=1268396021 instance=ExtResource("8_lantern")]
 position = Vector2(2027, 324)
@@ -614,4 +622,15 @@ monitorable = false
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Exit" unique_id=161881786]
 shape = SubResource("ExitShape")
 
+[node name="LowerExit" type="Area2D" parent="."]
+position = Vector2(3006, 538)
+collision_layer = 0
+collision_mask = 10
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LowerExit"]
+shape = SubResource("ExitShape")
+
 [node name="HUD" parent="." unique_id=61905119 instance=ExtResource("7_hud")]
+
+[connection signal="body_entered" from="LowerExit" to="." method="_reach_exit" binds= ["res://scenes/levels/04_upper_tower.tscn"]]

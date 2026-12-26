@@ -1,6 +1,7 @@
 extends Node2D
 
 const FIRST_LEVEL := "res://scenes/levels/01_basement.tscn"
+const Analytics := preload("res://scripts/game_analytics.gd")
 const Player := preload("res://scripts/player.gd")
 const PLAYER_TRIGGER_LAYER := 4
 
@@ -19,10 +20,12 @@ var _entry_health := 0
 var _entry_feed_cooldown := 0.0
 var _entry_blood_drinks := 0
 var _entry_dash_cooldown := 0.0
+var _entry_attempt_source := "initial"
 var _show_daylight_hint := false
 
 @onready var player: Player = $Vampire
 @onready var exit_area: Area2D = $Exit
+@onready var _analytics: Analytics = get_node("/root/GameAnalytics")
 
 
 func _ready() -> void:
@@ -39,8 +42,9 @@ func _ready() -> void:
 	var exposed_to_daylight := has_windows or open_air
 	$HUD.configure(exposed_to_daylight)
 	$HUD.track_player(player)
-	player.health_changed.connect($HUD.update_health)
+	player.health_changed.connect(_on_player_health_changed)
 	player.defeated.connect(_restart_after_defeat)
+	player.dash_ability_unlocked.connect(_analytics.dash_unlocked)
 	if exposed_to_daylight:
 		CastleClock.light_changed.connect(_update_daylight)
 		_update_daylight(CastleClock.night)
@@ -49,6 +53,14 @@ func _ready() -> void:
 	exit_area.body_entered.connect(_reach_exit)
 	if _show_daylight_hint:
 		$HUD/Pause.show_daylight_hint(Player.DAY_MAX_HEALTH, Player.DAY_FEED_HEAL)
+	_analytics.enter_level(chapter, scene_file_path.get_file().get_basename(),
+		player.dash_unlocked(), _entry_attempt_source)
+
+
+func _on_player_health_changed(current: int, maximum: int) -> void:
+	$HUD.update_health(current, maximum)
+	if current == 0:
+		_analytics.finish_attempt("defeat")
 
 
 func _update_daylight(night: float) -> void:
@@ -58,57 +70,63 @@ func _update_daylight(night: float) -> void:
 func _process(_delta: float) -> void:
 	if _changing_scene or finished:
 		return
-	if player.position.y > world_size.y + 132.0:
-		_load_level(scene_file_path)
 	player.position.x = clampf(player.position.x, 15.0, world_size.x - 15.0)
+
+
+func _physics_process(_delta: float) -> void:
+	if not _changing_scene and not finished and player.position.y > world_size.y + 132.0:
+		player.recover_from_fall()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart"):
-		_load_level(scene_file_path)
+		_load_level(scene_file_path, "level_restart")
 	elif event.is_action_pressed(&"ui_accept") and finished:
-		_load_level(FIRST_LEVEL)
+		_load_level(FIRST_LEVEL, "new_game")
 
 
-func _reach_exit(body: Node2D) -> void:
+func _reach_exit(body: Node2D, destination := "") -> void:
 	if body != player or _changing_scene or finished or player.health == 0:
 		return
-	if not next_level.is_empty():
-		_load_level(next_level, true)
+	var target: String = next_level if destination.is_empty() else destination
+	if not target.is_empty():
+		_load_level(target, "advance")
 		return
 	finished = true
 	player.stop_at_exit()
 	$HUD.show_finish()
+	_analytics.finish_attempt("victory")
 
 
 func _restart_after_defeat() -> void:
 	if not finished:
 		player.set_physics_process(false)
-		_load_level(scene_file_path)
+		_load_level(scene_file_path, "auto_retry")
 
 
-func _load_level(path: String, advancing := false) -> void:
+func _load_level(path: String, source: String) -> void:
 	if _changing_scene:
 		return
 	_changing_scene = true
-	_switch_scene.call_deferred(path, advancing)
+	_switch_scene.call_deferred(path, source)
 
 
-func _switch_scene(path: String, advancing: bool) -> void:
-	var result := _change_level(path, advancing)
+func _switch_scene(path: String, source: String) -> void:
+	var result := _change_level(path, source)
 	if result != OK:
 		push_error("Could not open level %s (error %d)" % [path, result])
 		_changing_scene = false
 
 
-func _change_level(path: String, advancing: bool) -> Error:
+func _change_level(path: String, source: String) -> Error:
 	var scene := load(path) as PackedScene
 	if scene == null:
 		return ERR_CANT_OPEN
 	var level := scene.instantiate()
 	if level == null:
 		return ERR_CANT_CREATE
-	if advancing:
+	level.set("_entry_attempt_source", source)
+	if source == "advance":
 		level.set("_entry_health", player.health)
 		level.set("_entry_feed_cooldown", player.feed_cooldown_remaining)
 		level.set("_entry_blood_drinks", player.blood_drinks)

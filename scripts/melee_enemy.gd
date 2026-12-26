@@ -1,5 +1,6 @@
 extends CharacterBody2D
 
+const Analytics := preload("res://scripts/game_analytics.gd")
 const Player := preload("res://scripts/player.gd")
 const Sound := preload("res://scripts/castle_audio.gd")
 const HitReaction := preload("res://scripts/hit_reaction.gd")
@@ -23,6 +24,8 @@ const HUNTRESS_LANDING_RADIUS := 34.0
 const KNIGHT_LANDING_RADIUS := 88.0
 const LANDING_HEIGHT := 22.0
 const JUMP_ATTACK_INTERVAL := 1.65
+const KNIGHT_JUMP_ATTACK_INTERVAL := 3.5
+const KNIGHT_JUMP_LANDING_RECOVERY := 0.85
 const HURT_DURATION := 0.20
 const DEATH_DURATION := 0.8
 const BLOOD_PULSE_PERIOD := 0.85
@@ -176,7 +179,7 @@ func _end_ward() -> void:
 	queue_redraw()
 
 
-func take_damage(amount: int) -> bool:
+func take_damage(amount: int, method := "") -> bool:
 	if health == 0 or amount <= 0:
 		return false
 	if is_instance_valid(_ward):
@@ -193,7 +196,7 @@ func take_damage(amount: int) -> bool:
 	_play_hit_sound(away)
 	_elapsed = 0.0
 	if health == 0:
-		_defeat()
+		_defeat(method)
 	else:
 		_state = State.HURT
 		_cooldown = maxf(_cooldown, HURT_DURATION + 0.12)
@@ -204,7 +207,10 @@ func _play_hit_sound(away: float) -> void:
 	if armored:
 		var sword_extended := _state == State.ATTACK and _elapsed >= _strike_time and _elapsed < _strike_time + 1.0 / attack_fps
 		var blades_meet := sword_extended and away * _facing < 0.0 and _can_hit_player(strike_reach)
-		_audio.play_at(global_position, Sound.BLADE_CLASH if blades_meet else Sound.ARMOR_HIT, -18.0)
+		if blades_meet:
+			_audio.play_at(global_position, Sound.BLADE_CLASH, -18.0)
+		else:
+			_audio.play_armor_hit(global_position)
 	else:
 		var reaction := Sound.HUNTRESS_DEFEAT if health == 0 else Sound.HUNTRESS_HURT
 		_audio.play_at(global_position, reaction, -15.0)
@@ -242,15 +248,18 @@ func cancel_drain() -> void:
 func finish_drain() -> void:
 	if is_being_drained():
 		health = 0
-		_defeat()
+		_defeat("blood_drain")
 		queue_redraw()
 
 
-func _defeat() -> void:
+func _defeat(method: String) -> void:
 	_state = State.DEFEATED
 	_elapsed = 0.0
 	set_deferred("collision_layer", 0)
 	set_deferred("collision_mask", TERRAIN_MASK)
+	if not method.is_empty():
+		var analytics: Analytics = get_node("/root/GameAnalytics")
+		analytics.enemy_killed(method)
 
 
 func _draw() -> void:
@@ -430,8 +439,10 @@ func _plan_jump(target: Vector2, delta: float, uphill: bool, attack_jump := fals
 		return false
 	_jump_goal_x = solution.x
 	_jump_speed = solution_speed
-	_jump_hit_pending = true
-	_jump_attack_in = JUMP_ATTACK_INTERVAL
+	# A knight can still navigate steps while the damaging leap recharges.
+	_jump_hit_pending = not armored or _jump_attack_in == 0.0
+	if _jump_hit_pending:
+		_jump_attack_in = KNIGHT_JUMP_ATTACK_INTERVAL if armored else JUMP_ATTACK_INTERVAL
 	_opening_attack_pending = false
 	if not attack_jump:
 		_facing = signf(solution.x - global_position.x)
@@ -484,7 +495,7 @@ func _finish_jump(fall_speed: float) -> void:
 	var planned := is_finite(_jump_goal_x)
 	_jump_goal_x = INF
 	if planned:
-		_jump_retry = 0.16
+		_jump_retry = KNIGHT_JUMP_LANDING_RECOVERY if armored else 0.16
 	var ground := _floor_at(global_position, 1.0, 2.0)
 	var strike_ready := _jump_hit_pending
 	_jump_hit_pending = false

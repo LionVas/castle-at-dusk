@@ -5,6 +5,7 @@ const Fireball := preload("res://scripts/fireball.gd")
 const FIREBALL_SCENE := preload("res://scenes/enemies/fireball.tscn")
 const WARD_REACH := 340.0
 const WARD_COOLDOWN := 7.0
+const FIREBALL_HEIGHT := Vector2(0, -41)
 
 var _ward_cooldown := 0.0
 var _ward_target: Enemy
@@ -29,7 +30,7 @@ func _guard(_delta: float) -> void:
 		return
 	_ward_target = _find_ally() if _ward_cooldown == 0.0 else null
 	_casting_ward = _ward_target != null
-	_aim = _player.global_position + Vector2(0, -19)
+	_aim = _player.global_position + FIREBALL_HEIGHT
 	_state = State.ATTACK
 	_elapsed = 0.0
 	_audio.play_at(global_position, Sound.KINDLE, -19.0, 1.3 if _casting_ward else 1.0)
@@ -59,7 +60,7 @@ func _find_ally() -> Enemy:
 func _wind_up(_delta: float) -> void:
 	# Leave the last part of the cast and the entire flight open to a dodge.
 	if not _casting_ward and _player_available() and _elapsed < _strike_time - 0.2:
-		_aim = _player.global_position + Vector2(0, -19)
+		_aim = _player.global_position + FIREBALL_HEIGHT
 
 
 func _strike() -> void:
@@ -70,7 +71,7 @@ func _strike() -> void:
 			_ward_target.grant_ward()
 		_ward_cooldown = WARD_COOLDOWN
 		return
-	var origin := global_position + Vector2(0, -29)
+	var origin := global_position + FIREBALL_HEIGHT
 	if (_aim.x - origin.x) * _facing < 0:
 		return
 	var bolt := FIREBALL_SCENE.instantiate() as Fireball

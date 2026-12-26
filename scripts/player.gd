@@ -4,6 +4,9 @@ const Sound := preload("res://scripts/castle_audio.gd")
 const HitReaction := preload("res://scripts/hit_reaction.gd")
 
 const SPEED := 238.0
+const CROUCH_SPEED := 62.0
+const CROUCH_HEIGHT := 26.0
+const CROUCH_STRIDE := 22.0
 const GROUND_ACCELERATION := 1500.0
 const GROUND_BRAKING := 1150.0
 const TURN_ACCELERATION := 2050.0
@@ -30,9 +33,12 @@ const DASH_DURATION := 0.16
 const DASH_SPEED := 738.0
 const DASH_DAMAGE := 10
 const DASH_HEAL_PER_HIT := 3
+const FALL_DAMAGE := 15
+const FALL_INVULNERABILITY := 0.5
+const FALL_REAPPEAR_DURATION := 0.18
 const PLAYER_LAYER := 2
 const ENEMY_LAYER := 3
-const DASH_FRAMES := [20, 12, 21]
+const DASH_FRAMES := [5, 6, 11]
 const ATTACK_DAMAGE := 20
 const ATTACK_FPS := 13.0
 const ATTACK_MOVE_FACTOR := 0.55
@@ -41,23 +47,21 @@ const ATTACK_BUFFER := 0.08
 const FIRST_STRIKE_FRAME := 2
 const ATTACK_REACH := 29.0
 const BRACE_FRAME := 8
-const DEFEAT_FPS := 12.0
+const HURT_FRAME := 20
+const DEFEAT_FPS := 7.0
 const FRAMES := {
-	"idle": [0, 1, 2, 3, 4, 5],
-	"run": [12, 13, 14, 15, 16],
-	"jump": [22, 23, 24],
-	"fall": [24, 25, 26],
+	"idle": [0, 1, 2, 3, 2, 1],
+	"run": [4, 5, 6, 7],
+	"jump": [12, 13, 14],
+	"fall": [14, 15],
 	"attack": [8, 9, 10, 11],
-	"defeat": [28, 29, 30, 31, 32, 33, 34],
-}
-# Keep the feet aligned with the body when a pose uses a different part of its atlas cell.
-const FRAME_Y_OFFSET := {
-	22: 68.0, 23: 111.0, 24: 118.0, 25: 26.0, 26: -2.0,
-	28: -10.0, 29: -10.0, 30: -10.0, 31: -12.0, 32: -15.0, 33: -14.0, 34: -14.0,
+	"crouch": [17, 16],
+	"defeat": [20, 21, 22, 23],
 }
 
 signal health_changed(current: int, maximum: int)
 signal defeated
+signal dash_ability_unlocked
 
 var health := MAX_HEALTH
 var max_health := MAX_HEALTH
@@ -83,7 +87,13 @@ var _move_hits := {}
 var _step_distance := 0.0
 var _hit_reaction := HitReaction.new()
 var _defeat_time := 0.0
+var _fall_invulnerability := 0.0
+var _fall_reappear := 0.0
+var crouching := false
 
+@onready var _body: CollisionShape2D = $CollisionShape2D
+@onready var _standing_shape := _body.shape as CapsuleShape2D
+@onready var _low_shape := _standing_shape.duplicate() as CapsuleShape2D
 @onready var sprite: Sprite2D = $Sprite
 @onready var strike: ShapeCast2D = $Strike
 @onready var _dash_strike: ShapeCast2D = $DashStrike
@@ -92,6 +102,14 @@ var _defeat_time := 0.0
 @onready var _feed_sound: AudioStreamPlayer2D = $FeedSound
 @onready var _audio := get_node("/root/CastleAudio") as Sound
 @onready var _sprite_anchor := sprite.position
+@onready var _sprite_scale := sprite.scale
+@onready var _last_safe_ground := global_position
+@onready var _reappear_particles: CPUParticles2D = $ReappearParticles
+
+
+func _ready() -> void:
+	# The standing capsule is also used by DashStrike.
+	_low_shape.height = CROUCH_HEIGHT
 
 
 func _input(event: InputEvent) -> void:
@@ -102,6 +120,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_fall_invulnerability = maxf(0.0, _fall_invulnerability - delta)
+	_fall_reappear = maxf(0.0, _fall_reappear - delta)
 	if _dash_time < 0.0:
 		_restore_dash_collision()
 	if health == 0:
@@ -109,19 +129,28 @@ func _physics_process(delta: float) -> void:
 		return
 	feed_cooldown_remaining = maxf(0.0, feed_cooldown_remaining - delta)
 	dash_cooldown_remaining = maxf(0.0, dash_cooldown_remaining - delta)
+	if _fall_reappear > 0.0:
+		velocity = Vector2(0.0, GRAVITY * delta)
+		move_and_slide()
+		_show_frame(BRACE_FRAME, delta)
+		return
+	_remember_safe_ground()
 	if _dash_time >= 0.0:
 		_update_dash(delta)
 		return
-	if _feed_time >= 0.0 or (Input.is_action_just_pressed(&"feed") and _try_start_feed()):
+	_update_crouch()
+	if _feed_time >= 0.0 or (not crouching and Input.is_action_just_pressed(&"feed") and _try_start_feed()):
 		_update_feed(delta)
 		return
 	var was_grounded := is_on_floor()
 	var axis := _move_axis()
-	if Input.is_action_just_pressed(&"dash") and _try_start_dash(axis):
+	if not crouching and Input.is_action_just_pressed(&"dash") and _try_start_dash(axis):
 		_update_dash(delta)
 		return
 	_update_attack_input(axis, delta)
 	var speed := SPEED * ATTACK_MOVE_FACTOR if _attack_time >= 0.0 else SPEED
+	if crouching:
+		speed = CROUCH_SPEED
 	var acceleration := GROUND_ACCELERATION if was_grounded else AIR_ACCELERATION
 	if axis == 0.0:
 		acceleration = GROUND_BRAKING if was_grounded else AIR_BRAKING
@@ -133,7 +162,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + GRAVITY * delta, 900.0)
 	_jump_buffer = JUMP_GRACE if Input.is_action_just_pressed(&"jump") else maxf(0.0, _jump_buffer - delta)
-	if _jump_buffer > 0.0 and _coyote_time > 0.0:
+	if not crouching and _jump_buffer > 0.0 and _coyote_time > 0.0:
 		velocity.y = -JUMP_SPEED
 		_jump_buffer = 0.0
 		_coyote_time = 0.0
@@ -143,11 +172,12 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -210.0
 	var fall_speed := velocity.y
 	move_and_slide()
-	if was_grounded and is_on_floor() and absf(velocity.x) > 40.0:
+	if was_grounded and is_on_floor() and absf(velocity.x) > (5.0 if crouching else 40.0):
+		var stride := CROUCH_STRIDE if crouching else STEP_STRIDE
 		_step_distance += absf(get_position_delta().x)
-		if _step_distance >= STEP_STRIDE:
-			_step_distance = 0.0
-			_audio.play_at(global_position, Sound.STEPS.pick_random(), -23.0)
+		if _step_distance >= stride:
+			_step_distance -= stride
+			_audio.play_at(global_position, Sound.STEPS.pick_random(), -29.0 if crouching else -23.0)
 	else:
 		_step_distance = 0.0
 	if not was_grounded and is_on_floor() and fall_speed >= 150.0:
@@ -161,13 +191,36 @@ func _physics_process(delta: float) -> void:
 				if not _swing_played:
 					_swing_played = true
 					_audio.play_at(global_position, Sound.LIGHT_SWINGS.pick_random(), -21.0)
-				_hit_targets(strike, ATTACK_DAMAGE)
+				_hit_targets(strike, ATTACK_DAMAGE, "sword")
 			_attack_time += delta
 			return
 		_attack_time = -1.0
 		_attack_recovery = ATTACK_RECOVERY
 		_animation = ""
 	_animate(delta)
+
+
+func _update_crouch() -> void:
+	var action := (Input.is_action_just_pressed(&"jump") or Input.is_action_just_pressed(&"attack")
+		or (Input.is_action_just_pressed(&"dash") and dash_readiness() == 1.0)
+		or Input.is_action_just_pressed(&"feed"))
+	var want_low := (is_on_floor() and Input.is_action_pressed(&"crouch") and not action
+		and _attack_time < 0.0 and _feed_time < 0.0 and _jump_buffer == 0.0 and _attack_buffer == 0.0)
+	if want_low == crouching:
+		return
+	# Sweeping the short capsule upward tests exactly the space needed to stand.
+	if crouching and test_move(global_transform, Vector2.UP * (_standing_shape.height - CROUCH_HEIGHT)):
+		return
+	_set_crouching(want_low)
+
+
+func _set_crouching(low: bool) -> void:
+	crouching = low
+	_step_distance = 0.0
+	_body.shape = _low_shape if crouching else _standing_shape
+	_body.position.y = -_body.shape.height * 0.5
+	if crouching:
+		_audio.play_at(global_position, Sound.CROUCH, -22.0)
 
 
 func _move_axis() -> float:
@@ -188,7 +241,7 @@ func _update_attack_input(axis: float, delta: float) -> void:
 		return
 	if axis != 0.0:
 		_facing = 1 if axis > 0.0 else -1
-	if _attack_recovery > 0.0 or _attack_buffer == 0.0:
+	if crouching or _attack_recovery > 0.0 or _attack_buffer == 0.0:
 		return
 	_attack_time = 0.0
 	_attack_buffer = 0.0
@@ -218,10 +271,7 @@ func _try_start_dash(axis: float) -> bool:
 		_facing = 1 if axis > 0.0 else -1
 	_dash_time = 0.0
 	dash_cooldown_remaining = DASH_COOLDOWN
-	if get_collision_layer_value(PLAYER_LAYER):
-		_dash_restore_mask = collision_mask
-		set_collision_mask_value(ENEMY_LAYER, false)
-		set_collision_layer_value(PLAYER_LAYER, false)
+	_phase_through_enemies()
 	_move_hits.clear()
 	_attack_buffer = 0.0
 	_jump_buffer = 0.0
@@ -229,7 +279,7 @@ func _try_start_dash(axis: float) -> bool:
 	_step_distance = 0.0
 	_dash_particles.direction = Vector2(-_facing, 0)
 	_dash_particles.emitting = true
-	_audio.play_at(global_position, Sound.LIGHT_SWINGS[1], -19.0, 0.84)
+	_audio.play_at(global_position, Sound.DASH, -16.0)
 	return true
 
 
@@ -238,7 +288,7 @@ func _update_dash(delta: float) -> void:
 	# A moving cast can miss enemies the vampire is already touching.
 	_dash_strike.position = _dash_strike_anchor
 	_dash_strike.target_position = Vector2.ZERO
-	var hit_count := _hit_targets(_dash_strike, DASH_DAMAGE)
+	var hit_count := _hit_targets(_dash_strike, DASH_DAMAGE, "dash")
 	var start := position
 	velocity = Vector2(_facing * DASH_SPEED, 0.0)
 	move_and_slide()
@@ -246,7 +296,7 @@ func _update_dash(delta: float) -> void:
 	var travel := position - start
 	_dash_strike.position = _dash_strike_anchor - travel
 	_dash_strike.target_position = travel
-	hit_count += _hit_targets(_dash_strike, DASH_DAMAGE)
+	hit_count += _hit_targets(_dash_strike, DASH_DAMAGE, "dash")
 	_restore_health(hit_count * DASH_HEAL_PER_HIT)
 	var index := mini(floori(_dash_time / DASH_DURATION * DASH_FRAMES.size()), DASH_FRAMES.size() - 1)
 	_show_frame(DASH_FRAMES[index], delta)
@@ -268,7 +318,7 @@ func _end_dash() -> void:
 
 
 func _restore_dash_collision() -> void:
-	if get_collision_layer_value(PLAYER_LAYER):
+	if get_collision_layer_value(PLAYER_LAYER) or _fall_invulnerability > 0.0:
 		return
 	# Re-enabling either side while the bodies overlap would push them apart.
 	_dash_strike.position = _dash_strike_anchor
@@ -277,6 +327,57 @@ func _restore_dash_collision() -> void:
 	if not _dash_strike.is_colliding():
 		collision_mask = _dash_restore_mask
 		set_collision_layer_value(PLAYER_LAYER, true)
+
+
+func _phase_through_enemies() -> void:
+	if get_collision_layer_value(PLAYER_LAYER):
+		_dash_restore_mask = collision_mask
+		set_collision_mask_value(ENEMY_LAYER, false)
+		set_collision_layer_value(PLAYER_LAYER, false)
+
+
+func _remember_safe_ground() -> void:
+	if not is_on_floor() or _dash_time >= 0.0 or crouching:
+		return
+	var space := get_world_2d().direct_space_state
+	# Record stone with room on both sides, so a ledge or an enemy's head cannot become the return point.
+	for offset: Vector2 in [Vector2.ZERO, Vector2(-20, 0), Vector2(20, 0)]:
+		var reach := 4.0 if offset == Vector2.ZERO else 22.0
+		var point := global_position + offset
+		var ray := PhysicsRayQueryParameters2D.create(point - Vector2(0, reach), point + Vector2(0, reach), 1)
+		var floor_hit := space.intersect_ray(ray)
+		if floor_hit.is_empty() or floor_hit["normal"].dot(up_direction) < cos(floor_max_angle):
+			return
+	_last_safe_ground = global_position
+
+
+func recover_from_fall() -> void:
+	if health == 0:
+		return
+	_end_feed()
+	_end_dash()
+	_set_crouching(false)
+	_attack_time = -1.0
+	_attack_buffer = 0.0
+	_jump_buffer = 0.0
+	_coyote_time = 0.0
+	_run_linger = 0.0
+	_step_distance = 0.0
+	velocity = Vector2.ZERO
+	global_position = _last_safe_ground - Vector2(0, 2)
+	var camera: Camera2D = $Camera2D
+	camera.reset_smoothing()
+	camera.force_update_scroll()
+	# Falling always costs HP, even if the previous return's protection has not expired.
+	_fall_invulnerability = 0.0
+	take_damage(FALL_DAMAGE)
+	if health == 0:
+		return
+	_fall_invulnerability = FALL_INVULNERABILITY
+	_fall_reappear = FALL_REAPPEAR_DURATION
+	_phase_through_enemies()
+	_reappear_particles.restart()
+	_show_frame(BRACE_FRAME, 0.0)
 
 
 func stop_at_exit() -> void:
@@ -295,6 +396,8 @@ func set_daylight(exposed: bool) -> void:
 
 
 func take_damage(amount: int, direction := 0.0) -> void:
+	if _fall_invulnerability > 0.0:
+		return
 	var remaining := maxi(0, health - maxi(0, amount))
 	if remaining != health:
 		_end_feed()
@@ -314,6 +417,8 @@ func _restore_health(amount: int) -> void:
 
 
 func throw_off(direction: float) -> void:
+	if _fall_invulnerability > 0.0:
+		return
 	_end_feed()
 	_end_dash()
 	velocity = Vector2(direction * THROW_OFF_SPEED, -THROW_OFF_LIFT)
@@ -366,7 +471,10 @@ func _update_feed(delta: float) -> void:
 	if _feed_time >= FEED_DURATION:
 		_feed_target.finish_drain()
 		_end_feed()
+		var dash_was_unlocked := dash_unlocked()
 		blood_drinks = mini(blood_drinks + 1, BLOOD_TO_UNLOCK_DASH)
+		if not dash_was_unlocked and dash_unlocked():
+			dash_ability_unlocked.emit()
 		feed_cooldown_remaining = FEED_COOLDOWN
 		var healing := DAY_FEED_HEAL if max_health == DAY_MAX_HEALTH else roundi(MAX_HEALTH * FEED_HEAL_FRACTION)
 		_restore_health(healing)
@@ -392,7 +500,7 @@ func _draw() -> void:
 	if not is_instance_valid(_feed_target):
 		return
 	var source := to_local(_feed_target.global_position) + Vector2(0, -30)
-	var mouth := Vector2(_facing * 9, -48)
+	var mouth := Vector2(_facing * 7, -34)
 	for index in range(5):
 		var travel := fposmod(_feed_time * 4.0 + index * 0.2, 1.0)
 		var point := source.lerp(mouth, travel) + Vector2(0, -sin(travel * PI) * 9)
@@ -424,7 +532,7 @@ func _animate_defeat(delta: float) -> void:
 		defeated.emit()
 
 
-func _hit_targets(hitbox: ShapeCast2D, damage: int) -> int:
+func _hit_targets(hitbox: ShapeCast2D, damage: int, method: String) -> int:
 	var hit_count := 0
 	hitbox.force_shapecast_update()
 	for index in range(hitbox.get_collision_count()):
@@ -432,7 +540,7 @@ func _hit_targets(hitbox: ShapeCast2D, damage: int) -> int:
 		if not is_instance_valid(target) or not target.has_method("take_damage"):
 			continue
 		var id := target.get_instance_id()
-		if not _move_hits.has(id) and target.take_damage(damage):
+		if not _move_hits.has(id) and target.take_damage(damage, method):
 			_move_hits[id] = true
 			hit_count += 1
 	return hit_count
@@ -440,7 +548,9 @@ func _hit_targets(hitbox: ShapeCast2D, damage: int) -> int:
 
 func _animate(delta: float) -> void:
 	var state := "idle"
-	if not is_on_floor():
+	if crouching:
+		state = "crouch"
+	elif not is_on_floor():
 		state = "jump" if velocity.y < 0.0 else "fall"
 	elif _run_linger > 0.0 or absf(velocity.x) > 10.0:
 		state = "run"
@@ -449,19 +559,23 @@ func _animate(delta: float) -> void:
 		_animation_time = 0.0
 	var rate := lerpf(0.6, 1.0, minf(absf(velocity.x) / SPEED, 1.0)) if state == "run" else 1.0
 	_animation_time += delta * rate
-	var fps := 10.0 if state == "run" else 9.0
+	var fps := 6.0 if state == "idle" else 9.0
 	var frames: Array = FRAMES[state]
 	var index := floori(_animation_time * fps)
-	if state == "jump" or state == "fall":
+	if crouching:
+		index = floori(_step_distance * frames.size() / CROUCH_STRIDE) % frames.size()
+	elif state == "jump" or state == "fall":
 		index = mini(index, frames.size() - 1)
 	else:
 		index %= frames.size()
-	var frame: int = BRACE_FRAME if _hit_reaction.is_bracing() else frames[index]
+	var frame: int = HURT_FRAME if _hit_reaction.is_bracing() and not crouching else frames[index]
 	_show_frame(frame, delta)
 
 
 func _show_frame(frame: int, delta: float) -> void:
 	sprite.flip_h = _facing < 0
-	sprite.offset.y = FRAME_Y_OFFSET.get(frame, 0.0)
 	sprite.frame = frame
 	_hit_reaction.draw_pose(sprite, Vector2(_facing * _sprite_anchor.x, _sprite_anchor.y), delta)
+	var forming := _fall_reappear / FALL_REAPPEAR_DURATION
+	sprite.scale = _sprite_scale * Vector2(1.0 - forming * 0.3, 1.0 + forming * 0.15)
+	sprite.self_modulate.a = 0.4 + 0.6 * absf(cos(_fall_invulnerability * TAU * 7.0)) if _fall_invulnerability > 0.0 else 1.0

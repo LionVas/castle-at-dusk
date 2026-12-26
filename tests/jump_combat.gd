@@ -24,6 +24,8 @@ func _run() -> void:
 		return
 	if not await _load(true, 44.0) or not await _takeoff():
 		return
+	if not await _check_knight_jump_interval():
+		return
 	if not await _check_low_ceiling():
 		return
 	if not await _check_huntress_air_hit():
@@ -40,7 +42,7 @@ func _run() -> void:
 		return
 	if not await _check_landing(true, Vector2(62.0, -44.0), 100):
 		return
-	print("Jump combat passed: solid bodies, direct landings, rider throws, opening leaps, narrow landing, wide slam and dodge.")
+	print("Jump combat passed: solid bodies, direct landings, rider throws, opening leaps, knight recovery, narrow landing, wide slam and dodge.")
 	quit(0)
 
 
@@ -156,6 +158,19 @@ func _check_low_ceiling() -> bool:
 	await _frames(5)
 	return _expect(enemy._state == Enemy.State.ATTACK and enemy.is_on_floor(),
 		"The knight opens with a ground swing when the ceiling blocks the jump")
+
+
+func _check_knight_jump_interval() -> bool:
+	if not await _load(true, 131.0) or not await _takeoff() or not await _land():
+		return false
+	# Keep the vampire at leap range so the knight always has another valid target.
+	for frame in range(220):
+		player.position = enemy.position + Vector2(118.0, 0.0)
+		player.velocity = Vector2.ZERO
+		await physics_frame
+		if enemy.velocity.y < -150.0 and enemy._jump_hit_pending:
+			return _expect(frame >= 155, "A knight waits over 2.5 seconds after landing before leaping at the vampire again")
+	return _expect(false, "The knight can use another attack jump after recovering")
 
 
 func _check_landing(armored: bool, offset: Vector2, expected_health: int) -> bool:
